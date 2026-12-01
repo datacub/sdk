@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/datacub/sdk/compare/web-v0.8.0...web-v0.9.0) (2026-12-01)
+
+
+### Features
+
+* **web:** heatmaps ([#16](https://github.com/datacub/sdk/issues/16)) ([ddfb56f](https://github.com/datacub/sdk/commit/ddfb56f314ee6ecdb049609c6d20021d31eda023))
+
 ## [0.8.0](https://github.com/datacub/sdk/compare/web-v0.7.0...web-v0.8.0) (2026-11-28)
 
 
