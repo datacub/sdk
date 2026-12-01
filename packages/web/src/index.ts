@@ -19,6 +19,8 @@ declare const __VERSION__: string
 export const VERSION: string = __VERSION__
 // sha384 of dist/insights.js, set by the build; empty when the sources run directly (tests)
 declare const __INSIGHTS_SRI__: string
+// the same for dist/heat.js
+declare const __HEAT_SRI__: string
 
 export type Property =
   | string
@@ -240,6 +242,10 @@ const DAY = 864e5 // session maximum
 const YEAR = 34560000 // 400 days in seconds, the Chrome cap
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const NO_CAPTURE = '.datacub-no-capture,[data-datacub-no-capture]'
+// where a click or the pointer is not read: fields, editable areas and no-capture regions
+const SKIP = `${NO_CAPTURE},input:not([type=submit]):not([type=button]),textarea,select,[contenteditable]:not([contenteditable=false])`
+const CONTROL =
+  'a,button,summary,input,[data-datacub-name],[role=button],[role=link],[role=menuitem],[role=tab]'
 const COOKIES = ['datacub_id', 'datacub_u', 'datacub_a', 'datacub_ss']
 
 let d: Document
@@ -266,15 +272,26 @@ let dead: (() => void) | undefined
 let sub: Event | undefined
 let F: typeof fetch
 let envS: unknown[] | undefined
-// The insights module's way in (src/insights.ts): emit, and what it adds to $pageleave (l) and to
-// the batch's env (h).
+// The modules' way in (window.__datacub). Insights (src/insights.ts): emit (e), the form description
+// (f), the version (v), what it adds to $pageleave (l) and to the batch's env (h). Heat
+// (src/heat.ts): sig (s), a spot inside an element (p), whether tracking is on (a), the control and
+// skip selectors (c, n), and what it sets: what it adds to $pageleave (m) and the non-control click
+// collector (o).
 const hook: {
   e?: typeof emit
   f?: typeof fp
   v?: string
   l?: () => Ev
   h?: unknown[]
-} = {}
+  s: typeof sig
+  p: typeof spot
+  a: () => boolean
+  c: string
+  n: string
+  m?: () => Ev
+  o?: (g: string, x: number, y: number, t: string) => void
+} = { s: sig, p: spot, a: () => !!anon, c: CONTROL, n: SKIP }
+let heat = 0
 let dev = false
 let key = ''
 let endpoint = ''
@@ -537,8 +554,9 @@ function leave() {
   if (rqN) p.$rq = rqN
   if (rfN) p.$rf = rfN
   errN = rqN = rfN = 0
+  p.$ph = Math.round(h)
   try {
-    Object.assign(p, hook.l?.())
+    Object.assign(p, hook.l?.(), hook.m?.())
   } catch {}
   left = true
   sentMs = visibleMs
@@ -679,20 +697,23 @@ function arm(p: Ev, e: Event) {
   o.observe(d, { subtree: true, childList: true, attributes: true, characterData: true })
 }
 
+// Where a point is inside an element's box, 0 to 100: x from the inline start (the right edge when
+// the element is right to left), y from the top. Nothing for an element without a box.
+function spot(el: Element, x: number, y: number): [number, number] | undefined {
+  const r = el.getBoundingClientRect()
+  if (!r.width || !r.height) return
+  const c = (v: number) => Math.max(0, Math.min(100, Math.round(v * 100)))
+  return [
+    c((getComputedStyle(el).direction === 'rtl' ? r.right - x : x - r.left) / r.width),
+    c((y - r.top) / r.height),
+  ]
+}
+
 function onClick(e: Event) {
   const t = e.target
   const m = e as MouseEvent
-  if (
-    !anon ||
-    !(t instanceof Element) ||
-    t.closest(
-      `${NO_CAPTURE},input:not([type=submit]):not([type=button]),textarea,select,[contenteditable]:not([contenteditable=false])`,
-    )
-  )
-    return
-  const el = t.closest(
-    'a,button,summary,input,[data-datacub-name],[role=button],[role=link],[role=menuitem],[role=tab]',
-  )
+  if (!anon || !(t instanceof Element) || t.closest(SKIP)) return
+  const el = t.closest(CONTROL)
   // something that looks clickable without being a control: dead and rage clicks only
   const ptr =
     !el && !/^(?:canvas|video)$/.test(t.localName) && getComputedStyle(t).cursor === 'pointer'
@@ -703,6 +724,13 @@ function onClick(e: Event) {
   if (m.detail) {
     p.$cx = Math.round((m.clientX / vw) * 100)
     p.$cy = Math.round((m.clientY / vh) * 100)
+    const s = spot(at, m.clientX, m.clientY)
+    if (s) {
+      p.$ex = s[0]
+      p.$ey = s[1]
+      // not a control and not clickable-looking: no $click, but the heat module counts it
+      if (!el && !ptr) hook.o?.(p.$g as string, s[0], s[1], at.localName)
+    }
   }
   if ((el || ptr) && opt.text !== false) p.$l = said(at)
   if (el) {
@@ -965,11 +993,21 @@ async function send() {
       // a 4xx a retry cannot fix: the events are gone, so they are counted
       if (s > 299) lost += batch.length + dropped
       else {
-        const j = (await res.json().catch(() => 0)) as { directives?: string[]; feedback?: 1 }
+        const j = (await res.json().catch(() => 0)) as {
+          directives?: string[]
+          feedback?: 1
+          heat?: 1
+        }
         // a deleted browser starts over, never linked to the deleted history
         if (j.directives?.includes('rotate_anon_id')) reset()
         // the project has a live question: the widget asks which ones this browser may see
         if (j.feedback) widget()
+        // the project asked for heatmap detail: the heat module, once per page load
+        if (j.heat && !heat && anon) {
+          heat = 1
+          ;(window as { __datacub?: unknown }).__datacub = hook
+          load(`sdk/heat-${VERSION}.min.js`, __HEAT_SRI__)
+        }
       }
     }
   } catch {
@@ -1229,6 +1267,23 @@ function start(publicKey: unknown, o: InitOptions = {}) {
   // cookie names end with the ID, or 8 characters of a key after pk_live_: one visitor per project
   ns = `_${publicKey.replace(/^pk_[a-z]+_/, '').slice(0, 8)}`
   endpoint = `${u.origin}${u.pathname.replace(/\/+$/, '')}/v1/batch`
+  // The heatmap view: the dashboard opens the site with #datacub-heatmap=<viewing token>. The token
+  // leaves the address for the heatmap layer (window.__datacub_heatmap), the tab's sessionStorage
+  // keeps the view for its next pages, and the tab loads the layer and tracks nothing, so the owner
+  // looking at the site is never counted.
+  const m = /^#datacub-heatmap=([\w.-]{20,600})$/.exec(location.hash)
+  let view = ''
+  try {
+    if (m) sessionStorage.setItem('datacub_heatmap', '1')
+    view = sessionStorage.getItem('datacub_heatmap') || ''
+  } catch {}
+  if (m) {
+    ;(window as { __datacub_heatmap?: string }).__datacub_heatmap = m[1] as string
+    try {
+      history.replaceState(history.state, '', location.pathname + location.search)
+    } catch {}
+  }
+  if (m || view) return load('heatmap.js')
   hashRouting = o.hashRouting === true
   // developer config, not user data: a git SHA or deployment ID must not be scrubbed
   release = typeof o.release === 'string' && !badText(o.release) ? o.release.slice(0, 64) : null

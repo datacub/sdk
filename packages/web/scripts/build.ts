@@ -10,7 +10,9 @@ import { writeTypes } from './types.ts'
 // 0.3.1: 9216 to 9472 for the insights integrity hash and the cookie-free page-hide send
 // 0.5.0: 9472 to 9728 for loading the feedback widget itself (one script tag instead of two)
 // 0.8.0: 9728 to 10048 for datacub.feedback.shown, send and dismissed (a site's own feedback UI)
-const BUDGET = 10048
+// 0.9.0: 10048 to 10496 for the heatmap view (#datacub-heatmap= loads the layer, tracks nothing),
+// the click spot ($ex, $ey), the page height ($ph) and loading the heat module
+const BUDGET = 10496
 // 0.7.0: 8192 to 9728 for the card's full look (colours per part, dark mode colours, border, shadow,
 // width, spacing, title type, icon sets, score colours, entrance, offsets, layer). Every value is
 // checked in the widget, so the checks ship with it; sites without a live question never load it.
@@ -45,6 +47,14 @@ const builds = [
     use: 'insights module',
     budget: 1888,
   },
+  // heat: attention, pointer rest time and non-control clicks, injected by the core when asked
+  {
+    file: 'heat.js',
+    entry: 'src/heat.ts',
+    format: 'iife',
+    use: 'heat module',
+    budget: 1280,
+  },
   {
     file: 'feedback.mjs',
     entry: 'src/feedback.ts',
@@ -63,12 +73,13 @@ const builds = [
 
 let failed = false
 const rows: string[] = []
-// insights.js first: the core pins its hash as the script's integrity, so the module the core loads
-// from the ingestion host must be exactly the file in this package.
-let sri = ''
+// insights.js and heat.js first: the core pins their hashes as the scripts' integrity, so the modules
+// the core loads from the ingestion host must be exactly the files in this package.
+const sri: Record<string, string> = {}
+const modules = ['insights.js', 'heat.js']
 for (const b of [
-  ...builds.filter((x) => x.file === 'insights.js'),
-  ...builds.filter((x) => x.file !== 'insights.js'),
+  ...builds.filter((x) => modules.includes(x.file)),
+  ...builds.filter((x) => !modules.includes(x.file)),
 ]) {
   const out = await Bun.build({
     entrypoints: [`${dir}/${b.entry}`],
@@ -77,7 +88,11 @@ for (const b of [
     minify: true,
     sourcemap: 'none',
     // the package version, read by `VERSION` in src/index.ts: a version bump needs no source edit
-    define: { __VERSION__: JSON.stringify(version), __INSIGHTS_SRI__: JSON.stringify(sri) },
+    define: {
+      __VERSION__: JSON.stringify(version),
+      __INSIGHTS_SRI__: JSON.stringify(sri['insights.js'] ?? ''),
+      __HEAT_SRI__: JSON.stringify(sri['heat.js'] ?? ''),
+    },
     outdir: `${dir}/dist`,
     naming: b.file,
     external: 'external' in b ? [...b.external] : [],
@@ -91,7 +106,8 @@ for (const b of [
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
   )
   await Bun.write(`${dir}/dist/${b.file}`, code)
-  if (b.file === 'insights.js') sri = `sha384-${createHash('sha384').update(code).digest('base64')}`
+  if (modules.includes(b.file))
+    sri[b.file] = `sha384-${createHash('sha384').update(code).digest('base64')}`
   const bytes = new TextEncoder().encode(code)
   const gz = gzipSync(bytes, { level: 9 }).length
   const br = brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length

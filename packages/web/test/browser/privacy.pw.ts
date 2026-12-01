@@ -617,10 +617,19 @@ test('sdk.no_geolocation: the shipped bundles reference no fingerprinting or sen
     ['webrtc', /RTCPeerConnection/],
     ['permissions', /permissions\.query|Notification/],
     ['fonts', /document\.fonts|\bfonts\.check/],
-    ['storage', /localStorage|sessionStorage|indexedDB/],
+    // the one use: the tab's heatmap-view flag (sessionStorage key datacub_heatmap)
+    [
+      'storage',
+      /localStorage|indexedDB|sessionStorage(?!\.(?:get|set)Item\(["']datacub_heatmap["'])/,
+    ],
     ['text', /innerText|innerHTML|outerHTML|\.value\b|\.placeholder\b/],
   ]
-  for (const file of ['/datacub.js', '/datacub.mjs', `/v1/sdk/insights-${pkg.version}.min.js`]) {
+  for (const file of [
+    '/datacub.js',
+    '/datacub.mjs',
+    `/v1/sdk/insights-${pkg.version}.min.js`,
+    `/v1/sdk/heat-${pkg.version}.min.js`,
+  ]) {
     // the insights module reads layout-shift entries' .value (CLS); field values are proven absent
     // at run time by sdk.no_input_values and the $form_fields tests
     const rules = file.includes('insights')
