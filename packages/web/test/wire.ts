@@ -36,6 +36,13 @@ const KEYS: Record<string, string> = {
   $o: '$el_in_form',
   $cx: '$click_x',
   $cy: '$click_y',
+  // 0.9: the spot inside the element, the page height, heat module detail
+  $ex: '$el_x',
+  $ey: '$el_y',
+  $ph: '$page_h',
+  $at: '$attention_ms',
+  $hv: '$hover',
+  $oc: '$oclick',
   // pages
   $N: '$nav_type',
   $vw: '$viewport_w',

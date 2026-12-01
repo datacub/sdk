@@ -9,6 +9,11 @@ const { version } = await Bun.file(`${dir}/package.json`).json()
 interface Run {
   batches: { events: Record<string, unknown>[]; body: string; at: number }[]
   requests: number
+  // heatmap.pw.ts: downloads of the heatmap layer
+  heatmap: number
+  // heat.pw.ts: whether batches answer heat: 1, and downloads of the heat module
+  heat: boolean
+  heatJs: number
   plan: { status: number; retryAfter?: number; delay?: number; body?: string }[]
   // feedback.pw.ts: whether batches answer feedback: 1, the questions /v1/feedback offers, and what
   // the widget fetched
@@ -30,6 +35,9 @@ const run = (id: string) => {
     r = {
       batches: [],
       requests: 0,
+      heatmap: 0,
+      heat: false,
+      heatJs: 0,
       plan: [],
       fb: { hint: false, questions: [], script: 0, asks: 0, seen: 0, posts: [] },
     }
@@ -48,6 +56,14 @@ Bun.serve({
       return new Response(Bun.file(`${dir}/dist/insights.js`), {
         headers: { 'Content-Type': 'text/javascript' },
       })
+    // The heat module, at the immutable path the core loads it from
+    if (url.pathname.endsWith(`/v1/sdk/heat-${version}.min.js`)) {
+      const id = url.pathname.split('/')[2]
+      if (url.pathname.startsWith('/r/') && id) run(id).heatJs++
+      return new Response(Bun.file(`${dir}/dist/heat.js`), {
+        headers: { 'Content-Type': 'text/javascript' },
+      })
+    }
     // signals.pw.ts: a failing endpoint and a missing image
     if (url.pathname === '/status/500') return new Response('no', { status: 500 })
     if (url.pathname === '/missing.png') return new Response('', { status: 404 })
@@ -68,10 +84,17 @@ Bun.serve({
             body,
             at: Date.now(),
           })
-        const ok = r.fb.hint ? '{"accepted":1,"feedback":1}' : '{"accepted":1}'
+        const ok = `{"accepted":1${r.fb.hint ? ',"feedback":1' : ''}${r.heat ? ',"heat":1' : ''}}`
         return new Response(step.body ?? (step.status === 200 ? ok : '{}'), {
           status: step.status,
           headers: step.retryAfter ? { 'Retry-After': String(step.retryAfter) } : {},
+        })
+      }
+      // heatmap.pw.ts: the heatmap layer capture serves; this one only says it loaded
+      if (tail === 'v1/heatmap.js') {
+        r.heatmap++
+        return new Response('window.__heatmap = (window.__heatmap || 0) + 1', {
+          headers: { 'Content-Type': 'text/javascript' },
         })
       }
       // the feedback widget and its endpoints, as capture serves them
@@ -93,6 +116,11 @@ Bun.serve({
         // what was sent, for a site's own UI (datacub.feedback.shown, send, dismissed)
         r.fb.posts.push({ path: tail, body: await req.json() })
         return Response.json({ ok: true, version: 3 })
+      }
+      // a run option: the project turned heatmap detail on
+      if (tail === 'heat' && req.method === 'POST') {
+        r.heat = true
+        return new Response('ok')
       }
       if (tail === 'feedback' && req.method === 'POST') {
         Object.assign(r.fb, await req.json())
