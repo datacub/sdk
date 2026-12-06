@@ -92,4 +92,4 @@ jobs:
       - working-directory: packages/flutter/example
         run: |
           ../scripts/from-pub.sh
-          flutter test integration_test -d "$(../scripts/simulator.sh)"
+          ../scripts/ios-test.sh

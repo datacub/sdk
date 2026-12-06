@@ -183,7 +183,7 @@ jobs:
       - run: packages/flutter/scripts/new-app.sh ios
       - if: matrix.flutter == 'stable'
         working-directory: packages/flutter/example
-        run: flutter test integration_test -d "$(../scripts/simulator.sh)"
+        run: ../scripts/ios-test.sh
 
   secrets:
     name: Secret scan
