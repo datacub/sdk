@@ -1,0 +1,46 @@
+name: Publish Flutter
+
+# Uploads packages/flutter to pub.dev for a flutter-v* tag, by pub.dev automated publishing (GitHub
+# OIDC, no token). release.yml starts it on the tag with workflow_dispatch, because a tag pushed with
+# GITHUB_TOKEN starts no workflow. pub.dev admin: repository datacub/sdk, tag pattern
+# flutter-v{{version}}, workflow_dispatch allowed, environment pub.dev.
+
+on:
+  push:
+    tags: ['flutter-v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-flutter
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/flutter-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write # pub.dev automated publishing
+    defaults:
+      run:
+        working-directory: packages/flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # sets up the OIDC token for pub.dev; the Flutter below uses it
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      - run: flutter pub get && flutter analyze lib test && flutter test
+      - name: Publish
+        run: |
+          v=$(sed -n 's/^version: //p' pubspec.yaml)
+          test "flutter-v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not pubspec $v"; exit 1; }
+          if curl -fs "https://pub.dev/api/packages/datacub/versions/$v" >/dev/null; then echo "datacub $v is on pub.dev"; exit 0; fi
+          flutter pub publish --force

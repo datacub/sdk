@@ -13,6 +13,7 @@
 |---|---|---|
 | [`@datacub/web`](./packages/web) | Websites and web apps, any framework | stable |
 | [`@datacub/react-native`](./packages/react-native) | React Native and Expo | beta |
+| [`datacub`](./packages/flutter) (pub.dev) | Flutter on Android and iOS | stable |
 
 ## Install with AI
 
@@ -53,6 +54,20 @@ import datacub from '@datacub/react-native'
 
 datacub.init('YOUR_PROJECT_ID', { storage: AsyncStorage, app: Application })
 datacub.screen('Home')
+```
+
+Flutter:
+
+```sh
+flutter pub add datacub
+```
+
+```dart
+import 'package:datacub/datacub.dart';
+
+Datacub.init('YOUR_PROJECT_ID');
+Datacub.track('signup_completed', {'plan': 'pro'});
+// screens: MaterialApp(navigatorObservers: [DatacubObserver()])
 ```
 
 Your project ID is in datacub under **Settings → Integrations**.

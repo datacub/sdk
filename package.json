@@ -3,7 +3,8 @@
   "private": true,
   "packageManager": "bun@1.4.4",
   "workspaces": [
-    "packages/*",
+    "packages/web",
+    "packages/react-native",
     "examples/web"
   ],
   "scripts": {

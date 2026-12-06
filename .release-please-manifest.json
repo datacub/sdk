@@ -1,4 +1,5 @@
 {
   "packages/web": "0.9.0",
-  "packages/react-native": "0.1.0-beta.2"
+  "packages/react-native": "0.1.0-beta.2",
+  "packages/flutter": "0.0.0"
 }
