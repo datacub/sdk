@@ -1,6 +1,6 @@
 name: datacub
 description: Product analytics for Flutter apps on Android and iOS. Arabic first, data stored in Saudi Arabia, no device identifiers, no dependencies.
-version: 0.0.0
+version: 1.0.0
 homepage: https://datacub.to
 repository: https://github.com/datacub/sdk/tree/main/packages/flutter
 issue_tracker: https://github.com/datacub/sdk/issues
