@@ -46,7 +46,10 @@ public final class DatacubPlugin implements FlutterPlugin, MethodChannel.MethodC
     info.put("os", Build.VERSION.RELEASE);
     try {
       // not backed up: a restore on another phone must not carry this install's ids across
-      info.put("dir", context.getNoBackupFilesDir().getAbsolutePath());
+      info.put(
+          "dir",
+          (Build.VERSION.SDK_INT >= 21 ? context.getNoBackupFilesDir() : context.getFilesDir())
+              .getAbsolutePath());
     } catch (Exception ignored) {
     }
     try {

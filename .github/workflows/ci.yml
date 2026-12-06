@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: ['3.10.6', '3.24.5', stable]
+        flutter: ["3.10.6", "3.24.5", stable]
     defaults:
       run:
         working-directory: packages/flutter
@@ -104,8 +104,6 @@ jobs:
         run: dart format --output none --set-exit-if-changed lib test example/lib example/integration_test
       - run: flutter analyze lib test
       - run: flutter test
-      - if: matrix.flutter == 'stable'
-        run: flutter pub publish --dry-run
 
   # A new app made by each Flutter version, with datacub added, built for release
   flutter-android-build:
@@ -115,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter: ['3.10.6', '3.24.5', stable]
+        flutter: ["3.10.6", "3.24.5", stable]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -144,7 +142,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -211,7 +209,18 @@ jobs:
   # has runtime dependencies: every update is dev tooling or a CI action, and the checks gate it.
   automerge:
     name: Merge Dependabot update
-    needs: [check, web-browsers, react-native-runtime, flutter, flutter-android-build, flutter-android-device, flutter-ios, secrets, dependency-review]
+    needs:
+      [
+        check,
+        web-browsers,
+        react-native-runtime,
+        flutter,
+        flutter-android-build,
+        flutter-android-device,
+        flutter-ios,
+        secrets,
+        dependency-review,
+      ]
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

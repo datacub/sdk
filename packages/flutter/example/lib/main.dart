@@ -1,5 +1,5 @@
 import 'package:datacub/datacub.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 
 void main() {
   // Your project ID from datacub. Start the SDK once, before runApp.
