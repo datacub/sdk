@@ -169,7 +169,7 @@ jobs:
         spm: [true, false]
         # Swift Package Manager before Flutter 3.44, which has no FlutterFramework package
         include:
-          - flutter: '3.38.10'
+          - flutter: "3.38.10"
             spm: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
