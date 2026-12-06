@@ -1,0 +1,95 @@
+name: Flutter published
+
+# Installs datacub from pub.dev, the way a customer does, and runs it on real devices: a brand-new
+# app (release build) and the example app's integration test on an Android emulator and an iOS
+# simulator. Runs after every publish and every day, so a broken release or a new Flutter shows up.
+
+on:
+  workflow_run:
+    workflows: [Publish Flutter]
+    types: [completed]
+  schedule:
+    - cron: "17 3 * * *"
+  pull_request:
+    paths: [.github/workflows/flutter-published.yml, packages/flutter/scripts/**]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version on pub.dev (default the latest)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - id: v
+        env:
+          WANT: ${{ inputs.version }}
+        run: |
+          v="${WANT:-$(curl -fsS https://pub.dev/api/packages/datacub | jq -r .latest.version)}"
+          echo "datacub $v"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: pub.dev datacub ${{ needs.version.outputs.v }} on an Android emulator
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      FROM_PUB: ${{ needs.version.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      - run: packages/flutter/scripts/new-app.sh apk
+      - working-directory: packages/flutter/example
+        run: ../scripts/from-pub.sh
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: packages/flutter/example
+          script: flutter test integration_test -d emulator-5554
+
+  ios:
+    name: pub.dev datacub ${{ needs.version.outputs.v }} on an iOS simulator (${{ matrix.spm && 'Swift Package Manager' || 'CocoaPods' }})
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        spm: [true, false]
+    env:
+      FROM_PUB: ${{ needs.version.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      - run: flutter config ${{ matrix.spm && '--enable-swift-package-manager' || '--no-enable-swift-package-manager' }}
+      - run: packages/flutter/scripts/new-app.sh ios
+      - working-directory: packages/flutter/example
+        run: |
+          ../scripts/from-pub.sh
+          flutter test integration_test -d "$(../scripts/simulator.sh)"

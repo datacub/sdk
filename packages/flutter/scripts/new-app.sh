@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Builds a brand-new app, made by the Flutter on PATH, with datacub added the way a customer adds it.
 # Catches Gradle, Android Gradle Plugin, CocoaPods and Swift Package Manager breakage across versions.
-# Usage: scripts/new-app.sh apk|ios
+# Usage: scripts/new-app.sh apk|ios. With FROM_PUB=<version>, datacub comes from pub.dev, not this checkout.
 set -euo pipefail
 pkg="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$(mktemp -d)"
 cd "$dir"
 flutter create --org com.example --platforms android,ios new_app >/dev/null
 cd new_app
-flutter pub add datacub --path "$pkg"
+if [ -n "${FROM_PUB:-}" ]; then flutter pub add "datacub:$FROM_PUB"; else flutter pub add datacub --path "$pkg"; fi
 cat > lib/main.dart <<'DART'
 import 'package:datacub/datacub.dart';
 import 'package:flutter/widgets.dart';
