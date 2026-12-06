@@ -7,7 +7,7 @@ name: Publish Flutter
 
 on:
   push:
-    tags: ['flutter-v*']
+    tags: ["flutter-v*"]
   workflow_dispatch:
 
 permissions: {}

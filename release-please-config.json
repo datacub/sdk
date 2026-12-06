@@ -17,10 +17,7 @@
       "component": "flutter",
       "release-type": "dart",
       "bump-minor-pre-major": true,
-      "extra-files": [
-        "lib/src/version.dart",
-        "ios/datacub.podspec"
-      ]
+      "extra-files": ["lib/src/version.dart", "ios/datacub.podspec"]
     }
   }
 }
