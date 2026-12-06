@@ -18,7 +18,8 @@ Future<String?> readFile(String path) async {
 
 // Write a sibling and rename it over the old file: a kill mid-write never leaves half a file.
 Future<void> writeFile(String path, String data) async {
-  final tmp = File('$path.tmp');
+  // a name of its own, so two engines writing at once never share a half-written file
+  final tmp = File('$path.${DateTime.now().microsecondsSinceEpoch}.tmp');
   await tmp.writeAsString(data, flush: true);
   await tmp.rename(path);
 }
@@ -31,15 +32,20 @@ final _http = HttpClient()
 /// One POST, 10 seconds in all. Throws on any network failure.
 Future<Reply> post(String url, String body) async {
   final bytes = utf8.encode(body);
+  HttpClientRequest? req;
   Future<Reply> go() async {
-    final req = await _http.postUrl(Uri.parse(url));
-    req.headers.contentType = ContentType.json;
-    req.contentLength = bytes.length;
-    req.add(bytes);
-    final res = await req.close();
+    req = await _http.postUrl(Uri.parse(url));
+    final r = req!;
+    r.headers.contentType = ContentType.json;
+    r.contentLength = bytes.length;
+    r.add(bytes);
+    final res = await r.close();
     final text = await res.transform(utf8.decoder).join();
     return Reply(res.statusCode, res.headers.value('retry-after'), text);
   }
 
-  return go().timeout(const Duration(seconds: 10));
+  return go().timeout(const Duration(seconds: 10), onTimeout: () {
+    req?.abort(); // close the connection, not only stop waiting
+    throw TimeoutException('datacub: no answer in 10 s');
+  });
 }

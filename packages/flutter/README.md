@@ -37,7 +37,7 @@ MaterialApp(navigatorObservers: [DatacubObserver()], ...)
 GoRouter(observers: [DatacubObserver()], routes: [...])
 ```
 
-Name your routes (`'Home'`, `'Product/:id'`). Routes without a name, dialogs and bottom sheets are not counted. Without named routes, send screens yourself:
+Name your routes (`'Home'`, `'Product/:id'`). Routes without a name, dialogs and bottom sheets are not counted. With go_router's `ShellRoute` or `StatefulShellRoute` (bottom tabs), give each shell its own observer, `ShellRoute(observers: [DatacubObserver()], ...)`, and give nested routes a `name`. Queries and fragments (`?token=...`, `#...`) are never sent. Without named routes, send screens yourself:
 
 ```dart
 Datacub.screen('Product/:id');

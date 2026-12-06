@@ -159,23 +159,30 @@ jobs:
           script: flutter test integration_test -d emulator-5554
 
   flutter-ios:
-    name: Flutter on an iOS simulator (${{ matrix.spm && 'Swift Package Manager' || 'CocoaPods' }})
+    name: Flutter ${{ matrix.flutter }} on an iOS simulator (${{ matrix.spm && 'Swift Package Manager' || 'CocoaPods' }})
     runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
+        flutter: [stable]
         spm: [true, false]
+        # Swift Package Manager before Flutter 3.44, which has no FlutterFramework package
+        include:
+          - flutter: '3.38.10'
+            spm: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
+          flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
           channel: stable
       - run: flutter config ${{ matrix.spm && '--enable-swift-package-manager' || '--no-enable-swift-package-manager' }}
       - run: packages/flutter/scripts/new-app.sh ios
-      - working-directory: packages/flutter/example
+      - if: matrix.flutter == 'stable'
+        working-directory: packages/flutter/example
         run: flutter test integration_test -d "$(../scripts/simulator.sh)"
 
   secrets:

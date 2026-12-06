@@ -63,8 +63,9 @@ void main() {
   test('screens: ids templated, previous screen, repeats ignored', () async {
     await startSdk(ingest);
     Datacub.screen('Home');
-    Datacub.screen('Home');
+    Datacub.screen('Home?ref=push');
     Datacub.screen('Product/4512', {'tab': 'reviews'});
+    Datacub.screen('Product/4512#reviews');
     Datacub.track('added_to_cart');
     await Datacub.flush();
     final ev = ingest.events;
@@ -289,6 +290,43 @@ void main() {
     final e = ingest.events.single;
     expect(e['persistence'], 'memory');
     expect(ingest.batches.single.containsKey('app_id'), isFalse);
+  });
+
+  test('route names never carry a query or fragment', () async {
+    await startSdk(ingest);
+    Datacub.screen('/reset?token=Ab12Cd34Ef56Gh78&email=sara@example.sa');
+    Datacub.screen('/profile#name=Sara');
+    Datacub.screen('?q=x');
+    await Datacub.flush();
+    expect(ingest.events.map((e) => (e['context'] as Map)['screen']),
+        ['/reset', '/profile']);
+  });
+
+  testWidgets(
+      'popUntil and a deep initial route send only the screen that settles',
+      (tester) async {
+    await tester.runAsync(() => startSdk(ingest));
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Navigator(
+        key: nav,
+        observers: [DatacubObserver()],
+        initialRoute: '/a/b',
+        onGenerateRoute: (s) => PageRouteBuilder(
+            settings: s, pageBuilder: (_, __, ___) => Text('${s.name}')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (final r in ['/cart', '/checkout', '/done']) {
+      unawaited(nav.currentState!.pushNamed(r));
+      await tester.pumpAndSettle();
+    }
+    nav.currentState!.popUntil((r) => r.settings.name == '/a/b');
+    await tester.pumpAndSettle();
+    await tester.runAsync(Datacub.flush);
+    expect(ingest.events.map((e) => (e['context'] as Map)['screen']),
+        ['/a/b', '/cart', '/checkout', '/done', '/a/b']);
   });
 
   testWidgets('DatacubObserver sends named page routes, not dialogs',
