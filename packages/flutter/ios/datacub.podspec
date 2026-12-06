@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'datacub'
-  s.version          = '1.0.0' # x-release-please-version
+  s.version          = '1.0.1' # x-release-please-version
   s.summary          = 'datacub product analytics for Flutter.'
   s.homepage         = 'https://datacub.to'
   s.license          = { :file => '../LICENSE' }
