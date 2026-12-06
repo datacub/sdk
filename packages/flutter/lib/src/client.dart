@@ -280,7 +280,8 @@ class Client with WidgetsBindingObserver {
   // Screen names come from the code (route names), never from what the screen shows. Segments that
   // look like ids or personal data are templated: "Product/4512" is "Product/:id".
   void screen(String name, Map<String, Object?>? p) {
-    final raw = name.trim();
+    // a route name can carry the link's query or fragment (deep links): never sent
+    final raw = name.split(RegExp('[?#]')).first.trim();
     if (raw.isEmpty || raw.length > 200 || badText(raw)) {
       return _warn('screen: invalid name');
     }
@@ -422,6 +423,7 @@ class Client with WidgetsBindingObserver {
         final ms = wait > 0
             ? wait
             : (_rand.nextDouble() * min(1000 * pow(2, _attempts), 3e5)).round();
+        _timer?.cancel();
         _timer = Timer(Duration(milliseconds: ms), _send);
       }
     }
