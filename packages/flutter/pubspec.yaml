@@ -1,0 +1,33 @@
+name: datacub
+description: Product analytics for Flutter apps on Android and iOS. Arabic first, data stored in Saudi Arabia, no device identifiers, no dependencies.
+version: 0.0.0
+homepage: https://datacub.to
+repository: https://github.com/datacub/sdk/tree/main/packages/flutter
+issue_tracker: https://github.com/datacub/sdk/issues
+documentation: https://docs.datacub.to/sdk/flutter
+topics: [analytics, product-analytics, tracking, privacy, saudi]
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.10.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: to.datacub.flutter
+        pluginClass: DatacubPlugin
+      ios:
+        pluginClass: DatacubPlugin
+
+# fake keys and IDs the privacy tests must redact
+false_secrets:
+  - /test/corpus/pii.json

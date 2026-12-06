@@ -79,6 +79,105 @@ jobs:
       - run: bun run test:hermes
       - run: bun run test:bundle
 
+  # Flutter: the oldest version the package supports, a common one and the newest.
+  flutter:
+    name: Flutter ${{ matrix.flutter }} analyze and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.10.6", "3.24.5", stable]
+    defaults:
+      run:
+        working-directory: packages/flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
+          channel: stable
+      # the example is made by the newest Flutter; older ones only check the package
+      - if: matrix.flutter != 'stable'
+        run: rm -rf example
+      - run: flutter pub get
+      - if: matrix.flutter == 'stable'
+        run: dart format --output none --set-exit-if-changed lib test example/lib example/integration_test
+      - run: flutter analyze lib test
+      - run: flutter test
+
+  # A new app made by each Flutter version, with datacub added, built for release
+  flutter-android-build:
+    name: Flutter ${{ matrix.flutter }} Android release build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.10.6", "3.24.5", stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.flutter == 'stable' && '21' || '17' }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
+          channel: stable
+      - run: packages/flutter/scripts/new-app.sh apk
+
+  flutter-android-device:
+    name: Flutter on an Android emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: packages/flutter/example
+          script: flutter test integration_test -d emulator-5554
+
+  flutter-ios:
+    name: Flutter on an iOS simulator (${{ matrix.spm && 'Swift Package Manager' || 'CocoaPods' }})
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        spm: [true, false]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      - run: flutter config ${{ matrix.spm && '--enable-swift-package-manager' || '--no-enable-swift-package-manager' }}
+      - run: packages/flutter/scripts/new-app.sh ios
+      - working-directory: packages/flutter/example
+        run: flutter test integration_test -d "$(../scripts/simulator.sh)"
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04
@@ -113,7 +212,18 @@ jobs:
   # has runtime dependencies: every update is dev tooling or a CI action, and the checks gate it.
   automerge:
     name: Merge Dependabot update
-    needs: [check, web-browsers, react-native-runtime, secrets, dependency-review]
+    needs:
+      [
+        check,
+        web-browsers,
+        react-native-runtime,
+        flutter,
+        flutter-android-build,
+        flutter-android-device,
+        flutter-ios,
+        secrets,
+        dependency-review,
+      ]
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

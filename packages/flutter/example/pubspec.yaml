@@ -1,0 +1,26 @@
+name: datacub_example
+description: datacub example app, also the on-device integration test.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  datacub:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  integration_test:
+    sdk: flutter
+
+flutter:
+
+  uses-material-design: true
+

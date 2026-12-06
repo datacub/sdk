@@ -11,6 +11,7 @@
       "!**/*.md",
       "!**/test/fixtures",
       "!**/test/corpus",
+      "!packages/flutter",
       "!packages/web/types",
       "!**/dist",
       "!**/test-results",
