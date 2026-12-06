@@ -99,6 +99,9 @@ jobs:
         with:
           flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
           channel: stable
+      # the example is made by the newest Flutter; older ones only check the package
+      - if: matrix.flutter != 'stable'
+        run: rm -rf example
       - run: flutter pub get
       - if: matrix.flutter == 'stable'
         run: dart format --output none --set-exit-if-changed lib test example/lib example/integration_test

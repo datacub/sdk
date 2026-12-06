@@ -83,9 +83,8 @@ void main() {
 
       // the state is in the app's private, not backed up folder
       final info = await t.runAsync(
-        () =>
-            const MethodChannel('to.datacub.flutter')
-                .invokeMapMethod<String, Object?>('info'),
+        () => const MethodChannel('to.datacub.flutter')
+            .invokeMapMethod<String, Object?>('info'),
       );
       final state = File('${info!['dir']}/datacub_state.json');
       expect(state.existsSync(), isTrue);
