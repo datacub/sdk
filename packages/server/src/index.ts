@@ -19,8 +19,9 @@ export type FlagValue = boolean | string
 export type { ExperimentDef, FlagDef, Rule } from './bucket.ts'
 
 export interface DatacubOptions {
-  /** a server key, sk_live_…, from project settings. Keep it on the server. */
-  secretKey: string
+  /** a server key, sk_live_…, from project settings. Keep it on the server. Missing or malformed:
+   * reported through onError, and nothing is sent */
+  secretKey: string | undefined
   /** default https://in.datacub.to */
   host?: string
   /** send when this many events wait, 1 to 100. Default 20 */
