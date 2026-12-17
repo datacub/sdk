@@ -128,11 +128,12 @@ export function makeFlags(client: () => Client) {
   const who = (b: unknown[] | null): string | null =>
     (b?.[4] && typeof b[5] === 'string' && b[5] ? b[5] : null) || visitor(b)
   const idFor = (algo: number, b: unknown[] | null) => (algo === 1 ? visitor(b) : who(b))
-  // init's bootstrap, while it is for this visitor
+  // init's bootstrap, while it is for this visitor, or before tracking (consent pending, GPC):
+  // then there is no id to check, and no exposure can be sent
   const boot = (b: unknown[] | null) => {
     const x = b?.[10] as Bootstrap | undefined
     const id = who(b)
-    return id && x?.distinctId === id ? x : null
+    return x && typeof x === 'object' && (!id || x.distinctId === id) ? x : null
   }
 
   function expose(b: unknown[] | null, def: ExperimentDef, v: string) {
@@ -194,12 +195,13 @@ export function makeFlags(client: () => Client) {
       if (x && has(x.experiments, key)) {
         // at once; the exposure needs the experiment's id, so it goes when the definitions arrive
         const v = String(x.experiments[key])
-        config()
-          .then((c) => {
-            const def = c?.experiments.get(key)
-            if (def) expose(b, def, v)
-          })
-          .catch(() => {})
+        if (who(b))
+          config()
+            .then((c) => {
+              const def = c?.experiments.get(key)
+              if (def) expose(b, def, v)
+            })
+            .catch(() => {})
         return v
       }
       // before tracking there is nobody to assign: no request, the control

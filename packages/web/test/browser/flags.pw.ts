@@ -153,3 +153,39 @@ test('getAnonId: null before consent and after a revoke, the events anon id whil
   expect(await page.evaluate(() => window.datacub.getAnonId())).toBe(null)
   expect((await events(page, run)).length).toBeGreaterThan(0)
 })
+
+test('bootstrap before consent: the server answer at once, nothing asked or sent', async ({
+  page,
+}) => {
+  const run = newRun()
+  await page.request.post(`/r/${run}/flags`, { data: { flags: {}, experiments: {}, defs: DEFS } })
+  await page.goto('/page.html')
+  const r = await page.evaluate(
+    async ([key, run]) => {
+      const bootstrap: Bootstrap = {
+        distinctId: 'u_42',
+        flags: { theme: 'dark' },
+        payloads: {},
+        experiments: { pricing: 'annual' },
+      }
+      window.datacub.init(key as string, {
+        apiHost: `${location.origin}/r/${run}`,
+        requireConsent: true,
+        bootstrap,
+      })
+      await new Promise((ok) => {
+        const s = document.createElement('script')
+        s.src = '/flags.js'
+        s.onload = ok
+        document.head.appendChild(s)
+      })
+      const d = window.datacub as unknown as Flags
+      return { theme: await d.flagValue('theme'), v: await d.experiment('pricing') }
+    },
+    [KEY, run] as const,
+  )
+  expect(r).toEqual({ theme: 'dark', v: 'annual' })
+  await page.waitForTimeout(500)
+  expect(await asks(page, run)).toEqual([])
+  expect(await events(page, run)).toEqual([])
+})

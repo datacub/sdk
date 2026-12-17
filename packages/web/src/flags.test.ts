@@ -491,6 +491,32 @@ describe('bootstrap', () => {
     await s.shutdown()
   })
 
+  test('before tracking (consent pending): the bootstrap answers, nothing is asked or sent', async () => {
+    answer = v2
+    const boot = {
+      distinctId: 'u_7',
+      flags: { theme: 'dark' },
+      payloads: {},
+      experiments: { pricing: 'annual' },
+    }
+    const core = fakeCore({ state: 'pending', anon: '', boot })
+    const f = makeFlags(() => core)
+    expect(await f.flagValue('theme')).toBe('dark')
+    expect(await f.experiment('pricing')).toBe('annual')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(calls).toHaveLength(0)
+    expect(core.sent).toHaveLength(0)
+    // tracking starts and the user is identified: the same answers, and now the exposure
+    core.state = 'granted'
+    core.anon = crypto.randomUUID()
+    core.user = 'u_7'
+    expect(await f.experiment('pricing')).toBe('annual')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(core.sent).toEqual([
+      ['$experiment_exposure', { $experiment_id: EXP2, $variant: 'annual' }],
+    ])
+  })
+
   test('another visitor (logout, other user) is decided from the definitions', async () => {
     answer = v2
     const boot = {
