@@ -92,6 +92,7 @@ and in the browser:
 import datacub from '@datacub/web'
 
 datacub.init('YOUR_PROJECT_ID', { bootstrap: window.__DATACUB__ })
+datacub.identify(user.id) // the bootstrap is used while the visitor is its distinctId
 ```
 
 `getBootstrap` records no exposure; the browser does when the experiment is shown. It lists only the experiments the user is in: one the rules leave them out of is missing, and the browser shows the control with no exposure.

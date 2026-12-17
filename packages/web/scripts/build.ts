@@ -17,6 +17,9 @@ const BUDGET = 10496
 // width, spacing, title type, icon sets, score colours, entrance, offsets, layer). Every value is
 // checked in the widget, so the checks ship with it; sites without a live question never load it.
 const FEEDBACK = 9728
+// 0.10.0: 1536 to 2048 for flags v2: the shared decision function (variants, payloads, rules), the
+// definitions from /v1/flags with the fallback for older capture servers, and init's bootstrap
+const FLAGS = 2048
 const dir = `${import.meta.dir}/..`
 
 // The feedback widget is opt-in and loads apart from the core, with its own budget.
@@ -29,14 +32,14 @@ const builds = [
     entry: 'src/flags-global.ts',
     format: 'iife',
     use: 'flags module',
-    budget: 1536,
+    budget: FLAGS,
   },
   {
     file: 'flags.mjs',
     entry: 'src/flags-npm.ts',
     format: 'esm',
     use: 'npm import of @datacub/web/flags',
-    budget: 1536,
+    budget: FLAGS,
     external: ['@datacub/web'],
   },
   // insights: vitals, client hints and field-level forms, injected by the core
