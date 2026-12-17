@@ -468,9 +468,27 @@ describe('bootstrap', () => {
     const t = performance.now()
     expect(await f.flagValue('theme')).toBe('dark')
     expect(await f.flagPayload('theme')).toBe(1)
-    expect(await f.flag('half')).toBe(false)
+    expect(await f.flag('on')).toBe(true)
     expect(performance.now() - t).toBeLessThan(50)
     expect(asked).toBe(0)
+  })
+
+  test('algo 1 flags the server could not decide (no anonId) are decided in the page', async () => {
+    answer = v2
+    const s = await server()
+    const boot = await s.getBootstrap('u_5') // no anonId: algo 1 flags are left out
+    expect(boot.flags.old).toBeUndefined()
+    const all = { ...DEFS, flags: [...DEFS.flags, { ...def('old'), key: 'old_all', rollout: 100 }] }
+    answer = ok({ defs: all })
+    for (let i = 0; i < 100; i++) {
+      const core = fakeCore({ user: 'u_5', boot })
+      const f = makeFlags(() => core)
+      expect(await f.flag('old_all')).toBe(true)
+      expect(await f.flag('old')).toBe(flagOn('old', 50, core.anon))
+      // an algo 2 flag missing from the bootstrap stays off
+      expect(await f.flag('pro_only')).toBe(false)
+    }
+    await s.shutdown()
   })
 
   test('another visitor (logout, other user) is decided from the definitions', async () => {

@@ -149,12 +149,15 @@ export function makeFlags(client: () => Client) {
       // on a server (SSR) there is nothing to ask
       if (typeof window === 'undefined') return OFF
       const x = boot(await started())
-      // a bootstrap lists every flag that is on for this user: the rest are off
-      if (x) {
-        const value = has(x.flags, key) ? x.flags[key] : false
-        return value ? { value, payload: has(x.payloads, key) ? x.payloads[key] : null } : OFF
+      // a bootstrap lists every flag that is on for this user, at once
+      if (x && has(x.flags, key)) {
+        const value = (x.flags[key] || false) as boolean | string
+        return { value, payload: has(x.payloads, key) ? x.payloads[key] : null }
       }
       const def = (await config())?.flags.get(key)
+      // an algo 2 flag missing from it is off; an algo 1 flag is missing when the server had no
+      // anon id, so the page decides it
+      if (x && def?.algo !== 1) return OFF
       const id = def && idFor(def.algo, core())
       // without an id only a flag on for everyone, without variants, can be on
       if (!def || (!id && (def.rollout < 100 || def.variants))) return OFF
