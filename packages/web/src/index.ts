@@ -142,6 +142,20 @@ export interface InitOptions {
   feedback?: boolean | { look?: FeedbackLook }
   /** Turn kinds of capture off on this site. The project's settings in datacub can turn them off too. */
   capture?: Capture
+  /**
+   * What `@datacub/server`'s getBootstrap(userId) returned: the flags module answers from it at once,
+   * with no request, while the visitor's id (the user id once identified, else the anon id) is its
+   * distinctId. The page shows the server's version from the start, with no flicker.
+   */
+  bootstrap?: Bootstrap
+}
+
+/** Flags and experiments decided on your server, for init({ bootstrap }). */
+export interface Bootstrap {
+  distinctId: string
+  flags: Record<string, true | string>
+  payloads: Record<string, unknown>
+  experiments: Record<string, string>
 }
 
 export interface Capture {
@@ -222,14 +236,32 @@ export interface DatacubClient {
   feedback?: FeedbackApi
   /**
    * Added by the script-tag flags module (/v1/flags.js; with npm, import flag from @datacub/web/flags): is this feature flag on for this
-   * visitor? false when it is off, unknown, or cannot be decided (before consent, offline).
+   * visitor, with any variant? false when it is off, unknown, or cannot be decided (before consent, offline).
    */
   flag?(key: string): Promise<boolean>
+  /** Added by the flags module: false, true, or this visitor's variant key. */
+  flagValue?(key: string): Promise<boolean | string>
+  /** Added by the flags module: the flag's payload (its variant's, for a variant); null when off or none. */
+  flagPayload?(key: string): Promise<unknown>
   /**
-   * Added by the flags module: this visitor's version of an experiment, 'A' (the original) or 'B'.
-   * Records that they saw it. 'A' when it is not running or cannot be decided.
+   * Added by the flags module: the properties flag and experiment rules are checked against, kept in
+   * the page: { person: { plan: 'pro' }, groups: { company: { seats: 12 } } }.
    */
-  experiment?(key: string): Promise<'A' | 'B'>
+  setFlagProperties?(properties: {
+    person?: Record<string, unknown>
+    groups?: Record<string, Record<string, unknown>>
+  }): void
+  /**
+   * Added by the flags module: this visitor's variant key of an experiment ('A' or 'B' for an A/B
+   * test). Records that they saw it. The control when the rules leave them out; 'A' when it is not
+   * running or cannot be decided.
+   */
+  experiment?(key: string): Promise<string>
+  /**
+   * This browser's anon id, for your backend to link its events and older flags to this visitor:
+   * null before tracking starts (consent) and after a revoke.
+   */
+  getAnonId(): string | null
   /** @internal the feedback and flags modules' way in */
   _fb(): unknown[]
 }
@@ -253,8 +285,9 @@ let started = false
 let opt: Capture = {}
 let insights = true
 let feedback = true
-// init's feedback.look, for the widget
+// init's feedback.look, for the widget, and bootstrap, for the flags module
 let look: unknown
+let boot: unknown
 // The feedback widget: 0 not started, 1 started, or the call it makes once it starts
 let fbw: 0 | 1 | unknown[] = 0
 // per page: what the SDK saw, sent as counts on $pageleave
@@ -1291,6 +1324,7 @@ function start(publicKey: unknown, o: InitOptions = {}) {
   insights = o.insights !== false
   feedback = o.feedback !== false
   look = (o.feedback as { look?: unknown } | undefined)?.look
+  boot = o.bootstrap
   // a "Send feedback" button clicked before the widget is here
   on(
     d,
@@ -1496,7 +1530,8 @@ const datacub: DatacubClient = {
   ),
   // the feedback module's way in (src/feedback.ts): who is here and how to send. The ids are
   // empty until grant() and again after revoke()
-  _fb: () => [state, cookies, key, endpoint, anon, user, sid, emit, claim, look],
+  getAnonId: () => anon || null,
+  _fb: () => [state, cookies, key, endpoint, anon, user, sid, emit, claim, look, boot],
 }
 
 export default datacub
