@@ -211,7 +211,8 @@ export function makeFlags(client: () => Client) {
       const id = idFor(def.algo, c)
       if (!id) return def.variants[0]?.key ?? 'A'
       const v = evalExperiment(def, id, props)
-      if (!def.rules || matches(def.rules, props)) expose(c, def, v)
+      // as @datacub/server decides: algo 1 has no rules
+      if (def.algo === 1 || !def.rules || matches(def.rules, props)) expose(c, def, v)
       return v
     } catch {
       return 'A'

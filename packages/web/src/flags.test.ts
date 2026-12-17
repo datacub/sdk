@@ -405,6 +405,16 @@ describe('flags v2', () => {
     expect(core.sent).toHaveLength(0)
   })
 
+  test('an algo 1 experiment ignores rules, as the server does', async () => {
+    const withRules = { ...exp('checkout'), rules: PRO }
+    answer = ok({ defs: { flags: [], experiments: [withRules] } })
+    const core = fakeCore()
+    const f = makeFlags(() => core)
+    const v = await f.experiment('checkout')
+    expect(v).toBe(variantOf(EXP, core.anon))
+    expect(core.sent).toEqual([['$experiment_exposure', { $experiment_id: EXP, $variant: v }]])
+  })
+
   test('malformed definitions never throw', async () => {
     answer = ok({
       defs: { flags: [{ key: 'x', algo: 2, rollout: 100, variants: 5 }], experiments: 3 },
