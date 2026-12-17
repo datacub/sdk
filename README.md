@@ -14,6 +14,7 @@
 | [`@datacub/web`](./packages/web) | Websites and web apps, any framework | stable |
 | [`@datacub/react-native`](./packages/react-native) | React Native and Expo | beta |
 | [`datacub`](./packages/flutter) (pub.dev) | Flutter on Android and iOS | stable |
+| [`@datacub/server`](./packages/server) | Node.js, Bun, Deno and Cloudflare Workers backends: events and feature flags | new |
 
 ## Install with AI
 
@@ -68,6 +69,21 @@ import 'package:datacub/datacub.dart';
 Datacub.init('YOUR_PROJECT_ID');
 Datacub.track('signup_completed', {'plan': 'pro'});
 // screens: MaterialApp(navigatorObservers: [DatacubObserver()])
+```
+
+Servers (Node.js, Bun, Deno, Cloudflare Workers):
+
+```sh
+npm install @datacub/server
+```
+
+```ts
+import { Datacub } from '@datacub/server'
+
+const datacub = new Datacub({ secretKey: process.env.DATACUB_SECRET_KEY })
+datacub.capture({ distinctId: user.id, event: 'subscription_created', properties: { plan: 'pro' } })
+if (await datacub.isFeatureEnabled('new_checkout', user.id)) { /* … */ }
+await datacub.shutdown()
 ```
 
 Your project ID is in datacub under **Settings → Integrations**.

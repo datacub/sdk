@@ -26,6 +26,9 @@ interface Run {
     posts: { path: string; body: Record<string, unknown> }[]
     settings?: Record<string, unknown>
   }
+  // flags.pw.ts: what /v1/flags answers, and the requests it got
+  flags: unknown
+  flagAsks: string[]
 }
 const runs = new Map<string, Run>()
 const apps: Record<string, Promise<string>> = {}
@@ -40,6 +43,8 @@ const run = (id: string) => {
       heatJs: 0,
       plan: [],
       fb: { hint: false, questions: [], script: 0, asks: 0, seen: 0, posts: [] },
+      flags: { flags: {}, experiments: {} },
+      flagAsks: [],
     }
     runs.set(id, r)
   }
@@ -116,6 +121,15 @@ Bun.serve({
         // what was sent, for a site's own UI (datacub.feedback.shown, send, dismissed)
         r.fb.posts.push({ path: tail, body: await req.json() })
         return Response.json({ ok: true, version: 3 })
+      }
+      // the flags configuration, as capture serves it; a run option sets it
+      if (tail === 'v1/flags') {
+        r.flagAsks.push(url.search)
+        return Response.json(r.flags)
+      }
+      if (tail === 'flags' && req.method === 'POST') {
+        r.flags = await req.json()
+        return new Response('ok')
       }
       // a run option: the project turned heatmap detail on
       if (tail === 'heat' && req.method === 'POST') {

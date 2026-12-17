@@ -4,5 +4,7 @@
 import datacub from '@datacub/web'
 import { makeFlags } from './flags.ts'
 
-export type { Variant } from './flags.ts'
-export const { flag, experiment } = makeFlags(() => datacub)
+export type { Bootstrap, FlagProperties, Variant } from './flags.ts'
+export const { flag, flagValue, flagPayload, setFlagProperties, experiment } = makeFlags(
+  () => datacub,
+)

@@ -1,0 +1,54 @@
+{
+  "name": "@datacub/server",
+  "version": "0.0.0",
+  "description": "datacub for servers: events and feature flags from Node.js, Bun, Deno and Cloudflare Workers. No dependencies.",
+  "keywords": [
+    "analytics",
+    "product-analytics",
+    "feature-flags",
+    "experiments",
+    "server",
+    "cloudflare-workers",
+    "datacub"
+  ],
+  "homepage": "https://docs.datacub.to",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/datacub/sdk.git",
+    "directory": "packages/server"
+  },
+  "bugs": "https://github.com/datacub/sdk/issues",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/index.mjs",
+    "dist/index.d.ts",
+    "dist/bucket.d.ts",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc -p .",
+    "test": "bun test",
+    "smoke": "bun scripts/build.ts && node test/smoke.mjs && bun test/smoke.mjs",
+    "pack:check": "bun scripts/pack-check.ts"
+  },
+  "author": "datacub (https://datacub.to)"
+}
