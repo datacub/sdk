@@ -115,14 +115,7 @@ jobs:
   # has runtime dependencies: every update is dev tooling or a CI action, and the checks gate it.
   automerge:
     name: Merge Dependabot update
-    needs:
-      [
-        check,
-        web-browsers,
-        react-native-runtime,
-        secrets,
-        dependency-review,
-      ]
+    needs: [check, web-browsers, react-native-runtime, secrets, dependency-review]
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
