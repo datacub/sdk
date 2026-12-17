@@ -76,9 +76,15 @@ The first call for an experiment and user in a process records one `$experiment_
 Decide on the server, then hand the answers to the web SDK so the page renders the right version at once:
 
 ```ts
-const bootstrap = await datacub.getBootstrap(user.id, { personProperties: { plan: 'pro' } })
+const bootstrap = await datacub.getBootstrap(user.id, {
+  // the cookie datacub_id_<project ID>, or what the browser's datacub.getAnonId() sent you
+  anonId: req.cookies.datacub_id_YOUR_PROJECT_ID,
+  personProperties: { plan: 'pro' },
+})
 // { distinctId, flags, payloads, experiments }
 ```
+
+Pass `anonId` so flags and experiments made before flags v2 (they assign by the anon id) are in the bootstrap too; without it the browser decides them itself.
 
 Put it in the page (`<` escaped, so no value can close the script tag):
 
