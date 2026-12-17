@@ -30,6 +30,8 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run --filter '@datacub/*' pack:check
+      - name: Server package runs under Node and Bun, and holds nothing Workers lack
+        run: bun run --cwd packages/server smoke
       - name: Example app builds against the web package
         run: bun run --cwd examples/web build
       - run: bun audit --audit-level=moderate

@@ -42,6 +42,10 @@
         "react-native": ">=0.75.0",
       },
     },
+    "packages/server": {
+      "name": "@datacub/server",
+      "version": "0.0.0",
+    },
     "packages/web": {
       "name": "@datacub/web",
       "version": "0.9.0",
@@ -191,6 +195,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.10", "", { "os": "win32", "cpu": "x64" }, "sha512-JxmB7xWbMJxYhuEh/3E3GuVyp0aU1Yzw2RZDF6IstobKAlpXvh3FjBx1F6g66sETvqPuBzE6l2CNGWdptIILPA=="],
 
     "@datacub/react-native": ["@datacub/react-native@workspace:packages/react-native"],
+
+    "@datacub/server": ["@datacub/server@workspace:packages/server"],
 
     "@datacub/web": ["@datacub/web@workspace:packages/web"],
 

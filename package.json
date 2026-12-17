@@ -5,6 +5,7 @@
   "workspaces": [
     "packages/web",
     "packages/react-native",
+    "packages/server",
     "examples/web"
   ],
   "scripts": {

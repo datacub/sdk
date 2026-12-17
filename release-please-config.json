@@ -13,6 +13,12 @@
       "prerelease": true,
       "prerelease-type": "beta"
     },
+    "packages/server": {
+      "component": "server",
+      "bump-minor-pre-major": true,
+      "initial-version": "0.1.0",
+      "extra-files": ["src/index.ts"]
+    },
     "packages/flutter": {
       "component": "flutter",
       "release-type": "dart",
