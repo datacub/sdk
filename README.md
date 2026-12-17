@@ -13,7 +13,7 @@
 |---|---|---|
 | [`@datacub/web`](./packages/web) | Websites and web apps, any framework | stable |
 | [`@datacub/react-native`](./packages/react-native) | React Native and Expo | beta |
-| [`datacub`](./packages/flutter) (pub.dev) | Flutter on Android and iOS | stable |
+| [`datacub`](https://github.com/datacub/flutter) (pub.dev) | Flutter on Android and iOS (own repo, [datacub/flutter](https://github.com/datacub/flutter)) | stable |
 | [`@datacub/server`](./packages/server) | Node.js, Bun, Deno and Cloudflare Workers backends: events and feature flags | new |
 
 ## Install with AI

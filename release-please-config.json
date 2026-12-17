@@ -18,12 +18,6 @@
       "bump-minor-pre-major": true,
       "initial-version": "0.1.0",
       "extra-files": ["src/index.ts"]
-    },
-    "packages/flutter": {
-      "component": "flutter",
-      "release-type": "dart",
-      "bump-minor-pre-major": true,
-      "extra-files": ["lib/src/version.dart", "ios/datacub.podspec"]
     }
   }
 }
