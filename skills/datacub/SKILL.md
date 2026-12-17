@@ -11,4 +11,4 @@ public key, identifies signed-in users, tracks 3 to 5 key events, respects conse
 events reach datacub.
 
 If it cannot be fetched, use https://docs.datacub.to/llms.txt and the package READMEs in
-https://github.com/datacub/sdk.
+https://github.com/datacub/sdk (Flutter: https://github.com/datacub/flutter).
