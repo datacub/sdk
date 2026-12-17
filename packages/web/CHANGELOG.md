@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/datacub/sdk/compare/web-v0.9.0...web-v0.10.0) (2026-12-17)
+
+
+### Features
+
+* @datacub/server for node, workers, bun and deno; flags v2 in the browser (variants, payloads, rules, bootstrap) ([05f34cc](https://github.com/datacub/sdk/commit/05f34ccae0247ffbffd48113bfb6af0c6f5a8b09))
+
 ## [0.9.0](https://github.com/datacub/sdk/compare/web-v0.8.0...web-v0.9.0) (2026-12-01)
 
 
