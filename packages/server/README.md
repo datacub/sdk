@@ -31,6 +31,8 @@ datacub.capture({
 
 Also: `anonId` (the browser's anon id, to join the event to that visitor), `timestamp` (up to 7 days back), `uuid`, and `consentBasis` (`consent`, `consent_elsewhere`, `contract` or `legitimate_interest`; needed when the project asks for consent).
 
+When the project asks for consent, set the basis once for every event this client sends, exposures included: `new Datacub({ secretKey, consentBasis: 'legitimate_interest' })`. A `consentBasis` in `capture` overrides it.
+
 Before the process exits, send what waits:
 
 ```ts
@@ -92,7 +94,7 @@ import datacub from '@datacub/web'
 datacub.init('YOUR_PROJECT_ID', { bootstrap: window.__DATACUB__ })
 ```
 
-`getBootstrap` records no exposure; the browser does when the experiment is shown.
+`getBootstrap` records no exposure; the browser does when the experiment is shown. It lists only the experiments the user is in: one the rules leave them out of is missing, and the browser shows the control with no exposure.
 
 ## Cloudflare Workers
 
@@ -123,6 +125,7 @@ export default {
 | `flushAt` | `20` | events that trigger a send, 1 to 100 |
 | `flushIntervalMs` | `1000` | longest an event waits |
 | `flagsRefreshMs` | `30000` | how old flag definitions may get |
+| `consentBasis` | none | the default for every event, exposures included |
 | `fetch` | global `fetch` | your own, for tests or a proxy |
 | `onError` | `console.error` | every problem, as an `Error` |
 

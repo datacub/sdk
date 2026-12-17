@@ -124,7 +124,7 @@ afterEach(() => {
 describe('capture and delivery', () => {
   test('a batch has the contract shape', async () => {
     const s = server()
-    const { dc, errors } = client(s, { host: 'https://in.example.test/' })
+    const { dc, errors } = client(s, { host: 'https://in.example.test//' })
     dc.capture({
       distinctId: 'u_123',
       event: 'subscription_created',
@@ -240,6 +240,35 @@ describe('capture and delivery', () => {
     for (let i = 0; i < 5; i++) dc.capture({ distinctId: 'u', event: `e${i}` })
     await Promise.all([dc.flush(), dc.flush(), dc.flush()])
     expect(s.events()).toHaveLength(5)
+  })
+})
+
+describe('consent', () => {
+  test('consentBasis in the options goes on every event, exposures included', async () => {
+    const s = server()
+    const { dc } = client(s, { consentBasis: 'legitimate_interest' })
+    dc.capture({ distinctId: 'u_1', event: 'a' })
+    dc.capture({ distinctId: 'u_1', event: 'b', consentBasis: 'consent' })
+    dc.capture({ distinctId: 'u_1', event: 'c', consentBasis: null })
+    await dc.getExperiment('exp', 'u_1')
+    dc.captureExposure('exp', 'u_2')
+    await dc.flush()
+    expect(s.events().map((e) => [e.event, e.consent_basis])).toEqual([
+      ['a', 'legitimate_interest'],
+      ['b', 'consent'],
+      ['c', null],
+      ['$experiment_exposure', 'legitimate_interest'],
+      ['$experiment_exposure', 'legitimate_interest'],
+    ])
+  })
+
+  test('a bad default is reported and ignored', async () => {
+    const s = server()
+    const { dc, errors } = client(s, { consentBasis: 'yes' as never })
+    dc.capture({ distinctId: 'u_1', event: 'a' })
+    await dc.flush()
+    expect(s.events()[0]?.consent_basis).toBeNull()
+    expect(errors).toEqual(['bad consentBasis, ignored'])
   })
 })
 
@@ -627,7 +656,8 @@ test('getBootstrap: what the web SDK init({ bootstrap }) takes, with no exposure
   expect(JSON.parse(JSON.stringify(b))).toEqual(b)
   const withAnon = await dc.getBootstrap('u_1', { anonId: ANON })
   expect(withAnon.flags).toEqual({ on: true, new_checkout: true, v: 'c', old: true })
-  expect(withAnon.experiments).toEqual({ exp: 'A', exp_pro: 'control', exp_old: 'A' })
+  // exp_pro's rules leave this user out: missing, so the browser shows the control, no exposure
+  expect(withAnon.experiments).toEqual({ exp: 'A', exp_old: 'A' })
   await dc.flush()
   expect(s.events()).toHaveLength(0)
 })

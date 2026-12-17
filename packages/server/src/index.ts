@@ -29,6 +29,9 @@ export interface DatacubOptions {
   flushIntervalMs?: number
   /** how old flag definitions may get before they are fetched again. Default 30000 */
   flagsRefreshMs?: number
+  /** the consent basis for every event this client sends, exposures included; needed when the
+   * project asks for consent. capture({ consentBasis }) overrides it */
+  consentBasis?: ConsentBasis
   /** your own fetch, for tests or a proxy */
   fetch?: (url: string, init: RequestInit) => Promise<Response>
   /** every problem: a bad input, a dropped or rejected batch, a failed flags request.
@@ -122,6 +125,10 @@ async function uuidv5(name: string): Promise<string> {
 const idFor = (algo: number, user: unknown, anon: string | undefined) =>
   (algo === 1 ? anon : user != null && user !== '' ? String(user) : anon) || null
 
+// people the rules leave out see the control and are not counted
+const eligible = (def: ExperimentDef, props: Props) =>
+  def.algo === 1 || !def.rules || matches(def.rules, props)
+
 const propsOf = (o: FlagOptions | undefined): Props => ({
   ...(o?.personProperties && { person: o.personProperties }),
   ...(o?.groupProperties && { groups: o.groupProperties }),
@@ -133,6 +140,7 @@ export class Datacub {
   private readonly flushAt: number
   private readonly interval: number
   private readonly refresh: number
+  private readonly consent: ConsentBasis | null
   private readonly request: (url: string, init: RequestInit) => Promise<Response>
   private readonly report: (error: Error) => void
   private queue: Queued[] = []
@@ -151,7 +159,9 @@ export class Datacub {
     const num = (v: unknown, d: number, min: number, max = Number.POSITIVE_INFINITY) =>
       typeof v === 'number' && v >= min ? Math.min(v, max) : d
     this.key = String(o?.secretKey ?? '')
-    this.host = (o?.host || 'https://in.datacub.to').replace(/\/+$/, '')
+    let host = o?.host || 'https://in.datacub.to'
+    while (host.endsWith('/')) host = host.slice(0, -1)
+    this.host = host
     this.flushAt = Math.floor(num(o?.flushAt, 20, 1, 100))
     this.interval = num(o?.flushIntervalMs, 1000, 0)
     this.refresh = num(o?.flagsRefreshMs, 30_000, 0)
@@ -164,6 +174,11 @@ export class Datacub {
       try {
         onError(e)
       } catch {}
+    }
+    this.consent = o?.consentBasis ?? null
+    if (this.consent !== null && !BASES.includes(this.consent)) {
+      this.consent = null
+      this.report(new Error('bad consentBasis, ignored'))
     }
     if (!KEY.test(this.key)) {
       this.stopped = true
@@ -185,7 +200,7 @@ export class Datacub {
       if (uuid != null && !UUID.test(uuid)) throw new Error('uuid must be a uuid')
       if (idempotencyKey != null && (typeof idempotencyKey !== 'string' || !idempotencyKey))
         throw new Error('idempotencyKey must be a string')
-      const basis = input.consentBasis ?? null
+      const basis = input.consentBasis === undefined ? this.consent : input.consentBasis
       if (basis !== null && !BASES.includes(basis)) throw new Error('bad consentBasis')
       const at = timestamp == null ? new Date() : new Date(timestamp)
       if (Number.isNaN(+at)) throw new Error('bad timestamp')
@@ -389,10 +404,11 @@ export class Datacub {
       if (!def || !id) return def?.variants[0]?.key ?? 'A'
       const props = propsOf(o)
       const v = evalExperiment(def, id, props)
-      // people the rules leave out see the control and are not counted
-      const split = def.algo === 1 || !def.rules || matches(def.rules, props)
       const seen = `${def.id}:${distinctId}`
-      if (split && (mode === 'always' || (mode === 'once' && !this.exposed.has(seen)))) {
+      if (
+        eligible(def, props) &&
+        (mode === 'always' || (mode === 'once' && !this.exposed.has(seen)))
+      ) {
         if (this.exposed.size >= 100_000) this.exposed.clear()
         this.exposed.add(seen)
         this.capture({
@@ -424,14 +440,20 @@ export class Datacub {
   }
 
   /** Flags, payloads and experiments for this user, for the web SDK's init({ bootstrap }): the page
-   * renders the right version at once. Sends no exposure; the browser does when it shows one. */
+   * renders the right version at once. Sends no exposure; the browser does when it shows one.
+   * Only experiments this user is in: the browser decides the rest (algo 1 without the anon id, and
+   * people the rules leave out, who see the control with no exposure). */
   async getBootstrap(distinctId: string, o?: FlagOptions): Promise<Bootstrap> {
     const on = await this.all(distinctId, o)
+    const props = propsOf(o)
     const experiments: [string, string][] = []
     for (const def of this.defs?.experiments.values() ?? []) {
-      // algo 1 without the anon id cannot be decided here: left to the browser
-      if (idFor(def.algo, distinctId, o?.anonId))
-        experiments.push([def.key, await this.experiment(def.key, distinctId, o, 'never')])
+      try {
+        const id = idFor(def.algo, distinctId, o?.anonId)
+        if (id && eligible(def, props)) experiments.push([def.key, evalExperiment(def, id, props)])
+      } catch (e) {
+        this.report(e as Error)
+      }
     }
     return {
       distinctId: String(distinctId),
