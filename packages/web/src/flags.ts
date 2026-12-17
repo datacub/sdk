@@ -49,6 +49,8 @@ export function makeFlags(client: () => Client) {
   let loading: Promise<void> | null = null
   let failed = 0
   let props: Props = {}
+  // the anon id the properties belong to
+  let owner = ''
   // exposures already recorded on this page, by experiment and visitor
   const seen = new Set<string>()
 
@@ -136,6 +138,17 @@ export function makeFlags(client: () => Client) {
     return x && typeof x === 'object' && (!id || x.distinctId === id) ? x : null
   }
 
+  // The properties belong to one person: a new anon id (logout, another user) clears them. Set
+  // before tracking, they belong to the first anon id.
+  const mine = (b: unknown[] | null) => {
+    const a = (b?.[4] as string) || ''
+    if (a && a !== owner) {
+      if (owner) props = {}
+      owner = a
+    }
+    return props
+  }
+
   function expose(b: unknown[] | null, def: ExperimentDef, v: string) {
     const id = idFor(def.algo, b)
     const once = `${def.id}:${id}`
@@ -162,7 +175,7 @@ export function makeFlags(client: () => Client) {
       const id = def && idFor(def.algo, core())
       // without an id only a flag on for everyone, without variants, can be on
       if (!def || (!id && (def.rollout < 100 || def.variants))) return OFF
-      return evalFlag(def, id || '', props)
+      return evalFlag(def, id || '', mine(core()))
     } catch {
       return OFF
     }
@@ -182,6 +195,7 @@ export function makeFlags(client: () => Client) {
    * in the page; datacub never looks up stored ones. */
   function setFlagProperties(p: Props) {
     props = p && typeof p === 'object' ? p : {}
+    owner = (core()?.[4] as string) || ''
   }
 
   /** This visitor's variant of a running experiment, recorded once per page as an exposure.
@@ -210,9 +224,10 @@ export function makeFlags(client: () => Client) {
       const c = core()
       const id = idFor(def.algo, c)
       if (!id) return def.variants[0]?.key ?? 'A'
-      const v = evalExperiment(def, id, props)
+      const p = mine(c)
+      const v = evalExperiment(def, id, p)
       // as @datacub/server decides: algo 1 has no rules
-      if (def.algo === 1 || !def.rules || matches(def.rules, props)) expose(c, def, v)
+      if (def.algo === 1 || !def.rules || matches(def.rules, p)) expose(c, def, v)
       return v
     } catch {
       return 'A'

@@ -405,6 +405,24 @@ describe('flags v2', () => {
     expect(core.sent).toHaveLength(0)
   })
 
+  test('properties are cleared at logout or a user switch, kept at identify and consent', async () => {
+    const core = fakeCore({ state: 'pending', anon: '' })
+    const f = makeFlags(() => core)
+    f.setFlagProperties({ person: { plan: 'pro' } })
+    expect(await f.flag('pro_only')).toBe(true) // before tracking: a 100% flag, rules apply
+    core.state = 'granted'
+    core.anon = crypto.randomUUID()
+    expect(await f.flag('pro_only')).toBe(true) // consent: the same person
+    core.user = 'u_1'
+    expect(await f.flag('pro_only')).toBe(true) // identify keeps the anon id
+    core.anon = crypto.randomUUID()
+    core.user = null
+    expect(await f.flag('pro_only')).toBe(false) // reset() at logout: a new anon id
+    expect(await f.experiment('pro_test')).toBe('control')
+    f.setFlagProperties({ person: { plan: 'pro' } })
+    expect(await f.flag('pro_only')).toBe(true)
+  })
+
   test('an algo 1 experiment ignores rules, as the server does', async () => {
     const withRules = { ...exp('checkout'), rules: PRO }
     answer = ok({ defs: { flags: [], experiments: [withRules] } })
