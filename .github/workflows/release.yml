@@ -56,7 +56,7 @@ jobs:
     needs: release-please
     strategy:
       matrix:
-        package: [web, react-native]
+        package: [web, react-native, server]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [web, react-native]
+        package: [web, react-native, server]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm
