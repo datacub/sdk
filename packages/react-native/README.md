@@ -2,7 +2,7 @@
 
 datacub product analytics for React Native and Expo. Pure JavaScript, no device identifiers.
 
-**Beta**: the API can still change before 1.0. Not yet tested on physical devices.
+**Beta**: until 1.0 a minor release can change the API. Not yet tested on physical devices.
 
 ```sh
 npx expo install @datacub/react-native @react-native-async-storage/async-storage expo-application
