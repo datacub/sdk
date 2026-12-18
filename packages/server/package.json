@@ -1,15 +1,17 @@
 {
   "name": "@datacub/server",
   "version": "0.1.0",
-  "description": "datacub for servers: events and feature flags from Node.js, Bun, Deno and Cloudflare Workers. No dependencies.",
+  "description": "datacub for servers: events, feature flags and experiments from Node.js, Bun, Deno and Cloudflare Workers. No dependencies.",
   "keywords": [
     "analytics",
     "product-analytics",
     "feature-flags",
     "experiments",
-    "server",
+    "nodejs",
     "cloudflare-workers",
-    "datacub"
+    "datacub",
+    "arabic",
+    "saudi"
   ],
   "homepage": "https://docs.datacub.to",
   "repository": {

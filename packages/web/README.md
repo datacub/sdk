@@ -34,9 +34,9 @@ await experiment('pricing') // the variant key; records one exposure per page
 
 With the script tag, add `<script src="https://in.datacub.to/v1/flags.js"></script>` after the snippet and call `datacub.flag(…)` and the rest. Nothing throws: when the answer is unknown (offline, before consent, on the server) a flag is off and an experiment shows `'A'`, or the control when the rules leave the person out (no exposure then). Flags and payloads are readable with the public key: never use them for access control or secrets.
 
-`experiment()` now returns the variant key as a string (`'A'` or `'B'` for an A/B test, any key for more variants). Properties passed to `setFlagProperties` stay in the page and are cleared at `reset()` or when another user logs in: set them again after login.
+`experiment()` returns the variant key as a string (`'A'` or `'B'` for an A/B test, any key for more variants). Properties passed to `setFlagProperties` stay in the page and are cleared at `reset()` or when another user logs in: set them again after login.
 
-Flags made in datacub now assign by the user id once `identify()` ran, else by the anon id, the same id [`@datacub/server`](https://www.npmjs.com/package/@datacub/server) uses, so the browser and your backend give the same answer. Older flags keep assigning by the anon id.
+Flags assign by the user id once `identify()` ran, else by the anon id, the same id [`@datacub/server`](https://www.npmjs.com/package/@datacub/server) uses, so the browser and your backend give the same answer. Flags created before December 2026 assign by the anon id only.
 
 **Server-rendered pages, no flicker.** Pass what `@datacub/server`'s `getBootstrap(user.id)` returned, and identify the same user at once:
 
@@ -51,4 +51,4 @@ While the visitor's id is the bootstrap's `distinctId` (or before tracking start
 
 No form values, passwords, card numbers or IDs are collected. First-party cookies, no fingerprinting.
 
-Install with an AI agent, options, cookies, proxy and CSP: [docs.datacub.to](https://docs.datacub.to/install-web). Source: [datacub/sdk](https://github.com/datacub/sdk).
+Install with an AI agent, options, cookies, proxy and CSP: [docs.datacub.to](https://docs.datacub.to/sdk/web). Source: [datacub/sdk](https://github.com/datacub/sdk).

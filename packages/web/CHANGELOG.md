@@ -5,7 +5,7 @@
 
 ### Features
 
-* @datacub/server for node, workers, bun and deno; flags v2 in the browser (variants, payloads, rules, bootstrap) ([05f34cc](https://github.com/datacub/sdk/commit/05f34ccae0247ffbffd48113bfb6af0c6f5a8b09))
+* flags v2: variants, payloads, targeting rules and server bootstrap ([05f34cc](https://github.com/datacub/sdk/commit/05f34ccae0247ffbffd48113bfb6af0c6f5a8b09))
 
 ## [0.9.0](https://github.com/datacub/sdk/compare/web-v0.8.0...web-v0.9.0) (2026-12-01)
 
@@ -26,7 +26,7 @@
 
 ### Features
 
-* **web:** much more feedback card look ([#10](https://github.com/datacub/sdk/issues/10)) ([d0f1d20](https://github.com/datacub/sdk/commit/d0f1d2007a0fd899e3dcafef47b083202a5fdabd))
+* **web:** more feedback card styling options ([#10](https://github.com/datacub/sdk/issues/10)) ([d0f1d20](https://github.com/datacub/sdk/commit/d0f1d2007a0fd899e3dcafef47b083202a5fdabd))
 
 ## [0.6.0](https://github.com/datacub/sdk/compare/web-v0.5.0...web-v0.6.0) (2026-11-24)
 

@@ -25,5 +25,5 @@ Rules:
 - Don't break any public API or the batch format the ingestion server accepts. The packages share nothing at runtime; `scrub.ts` and `bucket.ts` are copied on purpose.
 - Never collect form values, passwords, card numbers, national IDs, tokens or device identifiers, and no fingerprinting. Consent, revoke and Global Privacy Control must keep working.
 - The PII corpus (`packages/web/test/corpus/pii.json`) is also the test data for datacub/flutter's `scrub.dart`, whose CI fails when its copy differs. Changing the corpus or `scrub.ts` means a follow-up PR there.
-- Never republish a version. React Native stays beta (`0.1.0-beta.N`, npm `next`) until it is tested on real devices.
+- Never republish a version. Semver: 1.x is stable (`@datacub/web`); 0.x may still change (`@datacub/react-native` until it is tested on real devices, `@datacub/server`). No prerelease tags; every version goes to npm `latest`.
 - Conventional commit titles. `fix:` and `feat:` release the package whose files they touch: release-please bumps its version and CHANGELOG, merges its own release PR and the workflow publishes to npm with provenance. `chore:` releases nothing. Nothing is published by hand.

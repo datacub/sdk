@@ -2,10 +2,10 @@
 
 datacub product analytics for React Native and Expo. Pure JavaScript, no device identifiers.
 
-**Beta**, on the `next` tag. Not yet tested on physical devices.
+**Beta**: the API can still change before 1.0. Not yet tested on physical devices.
 
 ```sh
-npx expo install @datacub/react-native@next @react-native-async-storage/async-storage expo-application
+npx expo install @datacub/react-native @react-native-async-storage/async-storage expo-application
 ```
 
 ```ts
@@ -28,6 +28,4 @@ datacub.consent.revoke()
 
 React Navigation: `onReady={() => trackNavigation(ref)}`, with `trackNavigation` from `@datacub/react-native/navigation`.
 
-Add your app's bundle ID or package name under **Settings → General** in datacub.
-
-Install with an AI agent, Expo Router, options and what gets sent: [docs.datacub.to](https://docs.datacub.to/install-mobile). Source: [datacub/sdk](https://github.com/datacub/sdk).
+Install with an AI agent, Expo Router, options and what gets sent: [docs.datacub.to](https://docs.datacub.to/sdk/react-native). Source: [datacub/sdk](https://github.com/datacub/sdk).

@@ -1,4 +1,4 @@
-export declare const VERSION = "0.9.0";
+export declare const VERSION = "0.10.0";
 export type Property = string | number | boolean | null | Date | Property[] | {
     [key: string]: Property;
 };

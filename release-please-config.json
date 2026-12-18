@@ -2,22 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "node",
   "separate-pull-requests": false,
+  "bump-minor-pre-major": true,
   "packages": {
-    "packages/web": {
-      "component": "web",
-      "bump-minor-pre-major": true
-    },
-    "packages/react-native": {
-      "component": "react-native",
-      "versioning": "prerelease",
-      "prerelease": true,
-      "prerelease-type": "beta"
-    },
-    "packages/server": {
-      "component": "server",
-      "bump-minor-pre-major": true,
-      "initial-version": "0.1.0",
-      "extra-files": ["src/index.ts"]
-    }
+    "packages/web": { "component": "web" },
+    "packages/react-native": { "component": "react-native" },
+    "packages/server": { "component": "server", "extra-files": ["src/index.ts"] }
   }
 }

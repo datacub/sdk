@@ -1,14 +1,16 @@
 {
   "name": "@datacub/react-native",
   "version": "0.1.0-beta.2",
-  "description": "datacub product analytics for React Native and Expo. Pure JavaScript, no device identifiers. Beta.",
+  "description": "datacub product analytics for React Native and Expo. Pure JavaScript, no device identifiers.",
   "keywords": [
     "analytics",
     "product-analytics",
+    "mobile-analytics",
     "react-native",
     "expo",
     "datacub",
-    "arabic"
+    "arabic",
+    "saudi"
   ],
   "homepage": "https://docs.datacub.to",
   "bugs": "https://github.com/datacub/sdk/issues",
@@ -87,8 +89,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true,
-    "tag": "next"
+    "provenance": true
   },
   "author": "datacub (https://datacub.to)"
 }

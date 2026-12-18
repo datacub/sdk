@@ -2,7 +2,7 @@ import datacub from '@datacub/web'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-// your 8-character project ID, from datacub, Settings → Integrations
+// your 8-character project ID, from datacub, Settings → Connect and AI
 datacub.init(import.meta.env.VITE_DATACUB_ID ?? 'YOUR_PROJECT_ID')
 
 function App() {

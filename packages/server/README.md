@@ -6,7 +6,7 @@ datacub for servers: events, feature flags and experiments from Node.js 20+, Bun
 npm install @datacub/server
 ```
 
-Create a server key in datacub under **Project settings → Server keys**. It starts with `sk_live_`. Keep it on the server, in an environment variable.
+Create a server key in datacub under **Settings → Connect and AI → Server keys**. It starts with `sk_live_`. Keep it on the server, in an environment variable.
 
 ```ts
 import { Datacub } from '@datacub/server'
@@ -61,7 +61,7 @@ await datacub.isFeatureEnabled('new_checkout', user.id, {
 })
 ```
 
-Flags made before targeting existed assign by the browser's anon id: pass `anonId` for those, or they are off. Flags are not access control: payloads can be read with the public key too, so never put secrets in them.
+Flags created before December 2026 assign by the browser's anon id: pass `anonId` for those, or they are off. Flags are not access control: payloads can be read with the public key too, so never put secrets in them.
 
 ## Experiments
 
@@ -84,7 +84,7 @@ const bootstrap = await datacub.getBootstrap(user.id, {
 // { distinctId, flags, payloads, experiments }
 ```
 
-Pass `anonId` so flags and experiments made before flags v2 (they assign by the anon id) are in the bootstrap too; without it the browser decides them itself.
+Pass `anonId` so flags and experiments created before December 2026 (they assign by the anon id) are in the bootstrap too; without it the browser decides them itself.
 
 Put it in the page (`<` escaped, so no value can close the script tag):
 

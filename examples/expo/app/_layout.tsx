@@ -1,5 +1,5 @@
 // Expo Router root layout with datacub. Install:
-//   npx expo install @datacub/react-native@next @react-native-async-storage/async-storage expo-application
+//   npx expo install @datacub/react-native @react-native-async-storage/async-storage expo-application
 
 import datacub from '@datacub/react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'

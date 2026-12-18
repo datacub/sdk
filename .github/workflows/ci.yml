@@ -111,7 +111,7 @@ jobs:
           fail-on-severity: moderate
           comment-summary-in-pr: on-failure
 
-  # Dependabot updates merge themselves once every check above passes. Safe because neither package
+  # Dependabot updates merge themselves once every check above passes. Safe because no package
   # has runtime dependencies: every update is dev tooling or a CI action, and the checks gate it.
   automerge:
     name: Merge Dependabot update

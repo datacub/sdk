@@ -7,14 +7,15 @@
   </a>
 </p>
 
-<p align="center">Product analytics for websites and apps. Private by default, made for Saudi teams.</p>
+<p align="center">Product analytics for Saudi businesses. TypeScript SDKs for websites, React Native apps and servers.</p>
 
-| Package | For | |
+| Package | For | npm |
 |---|---|---|
-| [`@datacub/web`](./packages/web) | Websites and web apps, any framework | stable |
-| [`@datacub/react-native`](./packages/react-native) | React Native and Expo | beta |
-| [`datacub`](https://github.com/datacub/flutter) (pub.dev) | Flutter on Android and iOS (own repo, [datacub/flutter](https://github.com/datacub/flutter)) | stable |
-| [`@datacub/server`](./packages/server) | Node.js, Bun, Deno and Cloudflare Workers backends: events and feature flags | new |
+| [`@datacub/web`](./packages/web) | Websites and web apps, any framework | [![npm](https://img.shields.io/npm/v/@datacub/web)](https://www.npmjs.com/package/@datacub/web) |
+| [`@datacub/react-native`](./packages/react-native) | React Native and Expo (beta) | [![npm](https://img.shields.io/npm/v/@datacub/react-native)](https://www.npmjs.com/package/@datacub/react-native) |
+| [`@datacub/server`](./packages/server) | Node.js, Bun, Deno and Cloudflare Workers: events and feature flags | [![npm](https://img.shields.io/npm/v/@datacub/server)](https://www.npmjs.com/package/@datacub/server) |
+
+Each package has its own version and changelog. Other languages have their own repos: Flutter is [datacub/flutter](https://github.com/datacub/flutter).
 
 ## Install with AI
 
@@ -25,7 +26,7 @@ Add datacub analytics to this project. Follow https://docs.datacub.to/skill/data
 My datacub project ID: YOUR_PROJECT_ID
 ```
 
-The agent picks the right SDK for your framework, installs it, adds your key events and checks they arrive. To keep the skill installed: `npx skills add datacub/sdk`.
+The agent picks the right SDK, installs it, adds your key events and checks they arrive. To keep the skill installed: `npx skills add datacub/sdk`.
 
 ## Install by hand
 
@@ -45,7 +46,7 @@ datacub.track('signup_completed', { plan: 'pro' })
 React Native and Expo:
 
 ```sh
-npx expo install @datacub/react-native@next @react-native-async-storage/async-storage expo-application
+npx expo install @datacub/react-native @react-native-async-storage/async-storage expo-application
 ```
 
 ```ts
@@ -57,21 +58,7 @@ datacub.init('YOUR_PROJECT_ID', { storage: AsyncStorage, app: Application })
 datacub.screen('Home')
 ```
 
-Flutter:
-
-```sh
-flutter pub add datacub
-```
-
-```dart
-import 'package:datacub/datacub.dart';
-
-Datacub.init('YOUR_PROJECT_ID');
-Datacub.track('signup_completed', {'plan': 'pro'});
-// screens: MaterialApp(navigatorObservers: [DatacubObserver()])
-```
-
-Servers (Node.js, Bun, Deno, Cloudflare Workers):
+Servers:
 
 ```sh
 npm install @datacub/server
@@ -86,7 +73,7 @@ if (await datacub.isFeatureEnabled('new_checkout', user.id)) { /* … */ }
 await datacub.shutdown()
 ```
 
-Your project ID is in datacub under **Settings → Integrations**.
+Your project ID is in datacub under **Settings → Connect and AI**. Server keys are on the same tab, under **Server keys**.
 
 ## Docs
 

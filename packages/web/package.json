@@ -1,13 +1,15 @@
 {
   "name": "@datacub/web",
   "version": "0.10.0",
-  "description": "datacub product analytics for websites. One line to install, private by default.",
+  "description": "datacub product analytics for websites and web apps. Page views, clicks, forms and errors tracked automatically.",
   "keywords": [
     "analytics",
     "product-analytics",
     "web-analytics",
+    "feature-flags",
     "datacub",
-    "arabic"
+    "arabic",
+    "saudi"
   ],
   "homepage": "https://docs.datacub.to",
   "repository": {
