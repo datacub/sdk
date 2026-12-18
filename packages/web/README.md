@@ -2,6 +2,8 @@
 
 datacub product analytics for websites. Page views, route changes, clicks, forms and errors are tracked automatically.
 
+Stable: semver from 1.0, so minor and patch releases never break your code.
+
 ```sh
 npm install @datacub/web
 ```
