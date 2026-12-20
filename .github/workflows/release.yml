@@ -28,7 +28,7 @@ jobs:
       pull-requests: write
     steps:
       - id: rp
-        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
       # No waiting on a person: merge the release PRs, then run release-please again to tag and
       # release. A merge made with GITHUB_TOKEN starts no new run, so this run carries on to publish.
       - if: steps.rp.outputs.prs_created == 'true'
@@ -37,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRS: ${{ steps.rp.outputs.prs }}
       - if: steps.rp.outputs.prs_created == 'true'
-        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
       # release-please titles releases "web: v0.10.0" and marks the newest as Latest, whichever
       # package it is. Title them by npm name and keep Latest on @datacub/web.
       - name: Release titles
