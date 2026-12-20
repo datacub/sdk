@@ -56,14 +56,14 @@
     "pack:check": "bun scripts/pack-check.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@tanstack/react-router": "1.171.0",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vue": "3.5.47",
-    "vue-router": "5.6.1"
+    "vue-router": "5.7.2"
   },
   "author": "datacub (https://datacub.to)"
 }
