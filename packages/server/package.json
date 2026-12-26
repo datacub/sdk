@@ -1,6 +1,6 @@
 {
   "name": "@datacub/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "datacub for servers: events, feature flags and experiments from Node.js, Bun, Deno and Cloudflare Workers. No dependencies.",
   "keywords": [
     "analytics",

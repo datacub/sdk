@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/datacub/sdk/compare/web-v0.10.0...web-v1.0.0) (2026-12-26)
+
+
+### Features
+
+* **web:** 1.0, stable api ([28db68a](https://github.com/datacub/sdk/commit/28db68a0760975a403b9dc8d73b7a6cf31301f28))
+
 ## [0.10.0](https://github.com/datacub/sdk/compare/web-v0.9.0...web-v0.10.0) (2026-12-17)
 
 

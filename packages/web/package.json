@@ -1,6 +1,6 @@
 {
   "name": "@datacub/web",
-  "version": "0.10.0",
+  "version": "1.0.0",
   "description": "datacub product analytics for websites and web apps. Page views, clicks, forms and errors tracked automatically.",
   "keywords": [
     "analytics",

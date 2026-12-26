@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/datacub/sdk/compare/server-v0.1.0...server-v0.2.0) (2026-12-26)
+
+
+### Features
+
+* **server:** instrumentMcp, track how ai agents use your mcp server ([7e4df92](https://github.com/datacub/sdk/commit/7e4df920a620f1c143c479e96df278e9ca39db98))
+
 ## 0.1.0 (2026-12-17)
 
 
