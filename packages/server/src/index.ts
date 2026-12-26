@@ -17,6 +17,7 @@ export const VERSION = '0.1.0' // x-release-please-version
 export type ConsentBasis = 'consent' | 'consent_elsewhere' | 'contract' | 'legitimate_interest'
 export type FlagValue = boolean | string
 export type { ExperimentDef, FlagDef, Rule } from './bucket.ts'
+export { instrumentMcp, type McpExtra, type McpOptions } from './mcp.ts'
 
 export interface DatacubOptions {
   /** a server key, sk_live_…, from project settings. Keep it on the server. Missing or malformed:

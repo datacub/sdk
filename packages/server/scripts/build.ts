@@ -17,7 +17,9 @@ const code = await Bun.file(`${dir}/dist/index.mjs`).text()
 const bad = code.match(/\bnode:|\bBun\.|\bprocess\.|\brequire\(|\bBuffer\b/)
 if (bad) throw new Error(`dist/index.mjs uses ${bad[0]}, which Workers lack`)
 await $`bunx tsc -p ${dir}/tsconfig.build.json`.quiet()
-// tsc keeps the source's ./bucket.ts in the declarations; the published name is ./bucket.js
-const types = `${dir}/dist/index.d.ts`
-await Bun.write(types, (await Bun.file(types).text()).replace("'./bucket.ts'", "'./bucket.js'"))
+// tsc keeps the source's ./bucket.ts and ./mcp.ts in the declarations; the published names end .js
+for (const f of ['index', 'mcp']) {
+  const types = `${dir}/dist/${f}.d.ts`
+  await Bun.write(types, (await Bun.file(types).text()).replace(/'\.\/(\w+)\.ts'/g, "'./$1.js'"))
+}
 process.stdout.write(`dist/index.mjs ${code.length} bytes, Workers-safe\n`)

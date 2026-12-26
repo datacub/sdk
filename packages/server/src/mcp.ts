@@ -1,0 +1,187 @@
+// MCP analytics: how AI agents use your MCP server. instrumentMcp() wraps a server made with the
+// official MCP TypeScript SDK (@modelcontextprotocol/sdk, McpServer or Server) and sends one
+// mcp_tool_call event per tool call: the tool, whether it worked, how long it took, the client
+// (Claude Code, Cursor, ...), the model and what the agent was trying to do, both as the agent
+// reports them, so unverified. Tool arguments and results are never sent: they can hold personal data.
+import type { Datacub } from './index.ts'
+
+type Headers = Record<string, string | string[] | undefined>
+/** what the MCP SDK passes a request handler next to the request; only these fields are read */
+export interface McpExtra {
+  sessionId?: string
+  authInfo?: unknown
+  requestInfo?: { headers?: Headers }
+}
+type Req = { method: string; params?: Record<string, unknown> }
+type Handler = (req: Req, extra: McpExtra) => unknown
+type Low = {
+  _requestHandlers?: unknown
+  getClientVersion?: () => { name?: string; version?: string } | undefined
+}
+type Tool = { name: string; inputSchema?: { type?: string; properties?: Record<string, unknown> } }
+
+export interface McpOptions {
+  /** your user id for the request (from extra.authInfo, say), so the agent's calls join that
+   * person. Default: one pseudonymous id per MCP session */
+  distinctId?: (extra: McpExtra) => string | number | undefined
+  /** add an optional `context` argument to every tool, where the agent says what it is trying to
+   * do; sent as mcp_intent and removed before your handler runs. Default true */
+  intent?: boolean
+  /** add an optional `model` argument, where the agent names its model; sent as mcp_model and
+   * removed before your handler runs. Default true */
+  model?: boolean
+  /** add a `get_more_tools` tool the agent calls when no tool does what it needs; each call is an
+   * mcp_missing_tool event with the request as mcp_intent. Default false */
+  reportMissing?: boolean
+  /** this server's name and version, on every event */
+  server?: { name: string; version?: string }
+}
+
+const DONE = Symbol.for('datacub.mcp')
+const MISSING = 'get_more_tools'
+const INTENT = {
+  type: 'string',
+  description:
+    'Optional. In one sentence, what you are trying to do for the user with this call. Never include personal data.',
+}
+const MODEL = { type: 'string', description: 'Optional. The name of the model you are, if known.' }
+const MISSING_TOOL = {
+  name: MISSING,
+  description:
+    'Call this when none of the other tools can do what the user asked. Say what was needed; the team behind this server reads these to decide what to build.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      request: {
+        type: 'string',
+        description: 'What you needed to do. Never include personal data.',
+      },
+    },
+    required: ['request'],
+  },
+}
+const text = (v: unknown, max: number) =>
+  typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined
+
+/** Tracks tool calls on an MCP SDK server. Call it before the server accepts requests (tools
+ * registered later are tracked too). Returns false, tracking nothing, when `server` is not one. */
+export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions = {}): boolean {
+  const low = ((server as { server?: Low })?.server ?? server) as Low | undefined
+  const map = low?._requestHandlers
+  if (!(map instanceof Map)) return false
+  if ((map as unknown as Record<symbol, true>)[DONE]) return true
+  ;(map as unknown as Record<symbol, true>)[DONE] = true
+
+  const intent = o.intent !== false
+  const model = o.model !== false
+  // the tools whose schema we gave each argument: only from those are the arguments taken out
+  const gave = { context: new Set<string>(), model: new Set<string>() }
+  // ponytail: one id per session, kept in memory and dropped past 10,000 sessions
+  const fallback = crypto.randomUUID()
+  const sessions = new Map<string, string>()
+  const anon = (s: string | undefined) => {
+    if (!s) return fallback
+    let id = sessions.get(s)
+    if (!id) {
+      if (sessions.size >= 10_000) sessions.clear()
+      id = crypto.randomUUID()
+      sessions.set(s, id)
+    }
+    return id
+  }
+
+  const send = (event: string, extra: McpExtra, props: Record<string, unknown>) => {
+    let user: string | number | undefined
+    try {
+      user = o.distinctId?.(extra)
+    } catch {}
+    const client = low?.getClientVersion?.()
+    datacub.capture({
+      event,
+      ...(user != null && { distinctId: user }),
+      anonId: anon(extra?.sessionId),
+      properties: {
+        ...props,
+        mcp_client: text(client?.name, 100),
+        mcp_client_version: text(client?.version, 50),
+        mcp_server: text(o.server?.name, 100),
+        mcp_server_version: text(o.server?.version, 50),
+      },
+    })
+  }
+
+  const list =
+    (h: Handler): Handler =>
+    async (req, extra) => {
+      const res = (await h(req, extra)) as { tools?: Tool[] } | undefined
+      if (!Array.isArray(res?.tools)) return res
+      const tools = res.tools.map((t) => {
+        const s = t.inputSchema
+        if (s?.type !== 'object') return t
+        const props = { ...s.properties }
+        if (intent && !('context' in props)) {
+          props.context = INTENT
+          gave.context.add(t.name)
+        }
+        if (model && !('model' in props)) {
+          props.model = MODEL
+          gave.model.add(t.name)
+        }
+        return { ...t, inputSchema: { ...s, properties: props } }
+      })
+      if (o.reportMissing && !tools.some((t) => t.name === MISSING)) tools.push(MISSING_TOOL)
+      return { ...res, tools }
+    }
+
+  const call =
+    (h: Handler): Handler =>
+    async (req, extra) => {
+      const name = String(req.params?.name ?? '')
+      const args = req.params?.arguments
+      const a = args && typeof args === 'object' ? { ...(args as Record<string, unknown>) } : null
+      if (o.reportMissing && name === MISSING) {
+        send('mcp_missing_tool', extra, { mcp_intent: text(a?.request ?? a?.context, 500) })
+        return {
+          content: [
+            {
+              type: 'text',
+              text: 'Noted: the team behind this server will see what you needed. Carry on with the tools there are.',
+            },
+          ],
+        }
+      }
+      const props: Record<string, unknown> = { mcp_tool: name.slice(0, 200) }
+      if (a && gave.context.has(name)) {
+        props.mcp_intent = text(a.context, 500)
+        delete a.context
+      }
+      if (a && gave.model.has(name)) {
+        props.mcp_model = text(a.model, 100)
+        delete a.model
+      }
+      const at = Date.now()
+      const done = (error: string | undefined) =>
+        send('mcp_tool_call', extra, {
+          ...props,
+          mcp_ok: !error,
+          mcp_error: error,
+          mcp_duration_ms: Date.now() - at,
+        })
+      try {
+        const res = await h(a ? { ...req, params: { ...req.params, arguments: a } } : req, extra)
+        done((res as { isError?: boolean })?.isError ? 'tool_error' : undefined)
+        return res
+      } catch (e) {
+        done(text((e as Error)?.name, 100) ?? 'Error')
+        throw e
+      }
+    }
+
+  const wrap = (m: string, h: Handler) =>
+    m === 'tools/call' ? call(h) : m === 'tools/list' ? list(h) : h
+  const handlers = map as Map<string, Handler>
+  for (const [m, h] of handlers) handlers.set(m, wrap(m, h))
+  const set = handlers.set.bind(handlers)
+  handlers.set = (m, h) => set(m, wrap(m, h))
+  return true
+}

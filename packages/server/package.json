@@ -37,6 +37,7 @@
     "dist/index.mjs",
     "dist/index.d.ts",
     "dist/bucket.d.ts",
+    "dist/mcp.d.ts",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
@@ -52,5 +53,9 @@
     "smoke": "bun scripts/build.ts && node test/smoke.mjs && bun test/smoke.mjs",
     "pack:check": "bun scripts/pack-check.ts"
   },
-  "author": "datacub (https://datacub.to)"
+  "author": "datacub (https://datacub.to)",
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3"
+  }
 }
