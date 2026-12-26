@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0](https://github.com/datacub/sdk/compare/react-native-v0.1.0-beta.2...react-native-v0.1.0) (2026-12-26)
+
+
+### Features
+
+* **react-native:** plain 0.x versions on npm latest, no more beta tags ([e3c144a](https://github.com/datacub/sdk/commit/e3c144ab38c2feb4c8492d2cfe981dbf1cb8605a))
+
 ## [0.1.0-beta.2](https://github.com/datacub/sdk/compare/react-native-v0.1.0-beta.1...react-native-v0.1.0-beta.2) (2026-11-22)
 
 
