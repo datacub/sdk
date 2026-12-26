@@ -56,6 +56,6 @@
   "author": "datacub (https://datacub.to)",
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "zod": "3"
+    "zod": "4.6.7"
   }
 }
