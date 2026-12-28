@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/datacub/sdk/compare/server-v0.3.1...server-v0.3.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **server:** error detail short enough to survive capture ([7f37908](https://github.com/datacub/sdk/commit/7f37908482cc737a7b7297b3d73c35feef361652))
+
 ## [0.3.1](https://github.com/datacub/sdk/compare/server-v0.3.0...server-v0.3.1) (2026-12-28)
 
 
