@@ -75,8 +75,14 @@ test('a tool call: tool, outcome, client, intent and model; the extra arguments 
     mcp_ok: false,
     mcp_error: 'tool_error',
   })
+  expect(typeof (bad?.properties as Record<string, unknown> | undefined)?.mcp_error_message).toBe(
+    'string',
+  )
   // arguments that fail the tool's schema never reach it
   expect(wrong?.properties).toMatchObject({ mcp_tool: 'book', mcp_error: 'invalid_arguments' })
+  expect(
+    String((wrong?.properties as Record<string, unknown> | undefined)?.mcp_error_message),
+  ).toContain('table')
   expect(JSON.stringify(sent)).not.toContain('"table"')
 })
 
@@ -157,4 +163,11 @@ test('not an MCP server: false, nothing tracked', () => {
   const dc = new Datacub({ secretKey: KEY, fetch: async () => new Response('{}') })
   expect(instrumentMcp({}, dc)).toBe(false)
   expect(instrumentMcp(null, dc)).toBe(false)
+})
+
+test('error text loses emails, ids and long numbers', async () => {
+  const { scrub } = await import('./mcp.ts')
+  expect(
+    scrub('no user sara@shop.sa (0551234567) order 3f2a1b4c-1111-2222-3333-444455556666 #42'),
+  ).toBe('no user [email] ([number]) order [id] #42')
 })

@@ -35,6 +35,9 @@ export interface McpOptions {
   reportMissing?: boolean
   /** this server's name and version, on every event */
   server?: { name: string; version?: string }
+  /** on a failed call, the error's text as mcp_error_message (at most 300 characters, emails,
+   * ids and long numbers taken out). Default true */
+  errorMessages?: boolean
 }
 
 const DONE = Symbol.for('datacub.mcp')
@@ -64,6 +67,26 @@ const MISSING_TOOL = {
     },
     required: ['request'],
   },
+}
+/** an error's text, without what could name a person: emails, uuids, long numbers */
+export const scrub = (v: string) =>
+  v
+    .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, '[email]')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]')
+    .replace(/\+?\d[\d -]{5,}\d/g, '[number]')
+    .trim()
+    .slice(0, 300)
+/** what a failed result says: our MCP SDK's "MCP error -32602: ...", or a JSON {error, message} */
+const said = (res: { content?: { text?: unknown }[] } | undefined) => {
+  const t = String(res?.content?.[0]?.text ?? '')
+  try {
+    const j = JSON.parse(t) as { error?: unknown; message?: unknown }
+    if (j && typeof j === 'object') {
+      const m = [j.error, j.message].filter((x) => typeof x === 'string').join(': ')
+      if (m) return m
+    }
+  } catch {}
+  return t.replace(/^MCP error -?\d+:\s*/, '')
 }
 const text = (v: unknown, max: number) =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined
@@ -179,11 +202,14 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
         delete a.model
       }
       const at = Date.now()
-      const done = (error: string | undefined) =>
+      const done = (error: string | undefined, message?: string) =>
         send('mcp_tool_call', extra, {
           ...props,
           mcp_ok: !error,
           mcp_error: error,
+          ...(error &&
+            message &&
+            o.errorMessages !== false && { mcp_error_message: scrub(message) || undefined }),
           mcp_duration_ms: Date.now() - at,
         })
       try {
@@ -191,10 +217,10 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
         const r = res as { isError?: boolean; content?: { text?: unknown }[] } | undefined
         // the MCP SDK answers arguments that fail the schema itself, as an error result
         const bad = String(r?.content?.[0]?.text ?? '').includes('-32602')
-        done(r?.isError ? (bad ? 'invalid_arguments' : 'tool_error') : undefined)
+        done(r?.isError ? (bad ? 'invalid_arguments' : 'tool_error') : undefined, said(r))
         return res
       } catch (e) {
-        done(text((e as Error)?.name, 100) ?? 'Error')
+        done(text((e as Error)?.name, 100) ?? 'Error', String((e as Error)?.message ?? ''))
         throw e
       }
     }
