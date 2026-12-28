@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/datacub/sdk/compare/web-v1.0.0...web-v1.1.0) (2026-12-28)
+
+
+### Features
+
+* **web:** send full page path with plain ids kept ($F) on pageviews ([d1b6752](https://github.com/datacub/sdk/commit/d1b6752d42c2d52974d0853eb2e7c8538f8faf14))
+
 ## [1.0.0](https://github.com/datacub/sdk/compare/web-v0.10.0...web-v1.0.0) (2026-12-26)
 
 
