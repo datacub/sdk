@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/datacub/sdk/compare/server-v0.3.0...server-v0.3.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **server:** error text as mcp_error_detail, capture redacts *_message keys ([7d6c3e2](https://github.com/datacub/sdk/commit/7d6c3e214d218233ff3736b99584897866d923aa))
+
 ## [0.3.0](https://github.com/datacub/sdk/compare/server-v0.2.2...server-v0.3.0) (2026-12-28)
 
 
