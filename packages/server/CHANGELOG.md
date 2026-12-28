@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/datacub/sdk/compare/server-v0.2.2...server-v0.3.0) (2026-12-28)
+
+
+### Features
+
+* **server:** send the error message on failed calls, scrubbed ([46ad4bf](https://github.com/datacub/sdk/commit/46ad4bf16fc2e8d209e5eb58888b9e402c060a51))
+
 ## [0.2.2](https://github.com/datacub/sdk/compare/server-v0.2.1...server-v0.2.2) (2026-12-28)
 
 
