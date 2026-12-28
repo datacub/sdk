@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/datacub/sdk/compare/server-v0.2.0...server-v0.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **server:** stateless mcp servers lost client, model and intent ([55476e9](https://github.com/datacub/sdk/commit/55476e9d88c9ebe63edee3235dfe9f404d932807))
+
 ## [0.2.0](https://github.com/datacub/sdk/compare/server-v0.1.0...server-v0.2.0) (2026-12-26)
 
 
