@@ -35,8 +35,8 @@ export interface McpOptions {
   reportMissing?: boolean
   /** this server's name and version, on every event */
   server?: { name: string; version?: string }
-  /** on a failed call, the error's text as mcp_error_detail (at most 300 characters, emails,
-   * ids and long numbers taken out). Default true */
+  /** on a failed call, the error's text as mcp_error_detail (its first line, at most 11 words,
+   * emails, ids and long numbers taken out). Default true */
   errorMessages?: boolean
 }
 
@@ -68,14 +68,20 @@ const MISSING_TOOL = {
     required: ['request'],
   },
 }
-/** an error's text, without what could name a person: emails, uuids, long numbers */
+/** an error's text, without what could name a person (emails, uuids, long numbers), short enough
+ * that datacub's capture keeps it (under 12 words, 256 characters): its first line, without the
+ * MCP SDK's "Input validation error: Invalid arguments for tool x:" the event already says */
 export const scrub = (v: string) =>
-  v
+  (v.split('\n')[0] ?? '')
+    .replace(/^Input validation error: Invalid arguments for tool [^:]+:\s*/i, '')
     .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, '[email]')
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]')
     .replace(/\+?\d[\d -]{5,}\d/g, '[number]')
     .trim()
-    .slice(0, 300)
+    .split(/\s+/)
+    .slice(0, 11)
+    .join(' ')
+    .slice(0, 250)
 /** what a failed result says: our MCP SDK's "MCP error -32602: ...", or a JSON {error, message} */
 const said = (res: { content?: { text?: unknown }[] } | undefined) => {
   const t = String(res?.content?.[0]?.text ?? '')

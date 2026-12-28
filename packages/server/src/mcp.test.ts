@@ -170,4 +170,12 @@ test('error text loses emails, ids and long numbers', async () => {
   expect(
     scrub('no user sara@shop.sa (0551234567) order 3f2a1b4c-1111-2222-3333-444455556666 #42'),
   ).toBe('no user [email] ([number]) order [id] #42')
+  expect(
+    scrub(
+      'Input validation error: Invalid arguments for tool book: Invalid input: expected number, received string at table\nUnrecognized key: "x"',
+    ),
+  ).toBe('Invalid input: expected number, received string at table')
+  expect(
+    scrub('one two three four five six seven eight nine ten eleven twelve').split(' '),
+  ).toHaveLength(11)
 })

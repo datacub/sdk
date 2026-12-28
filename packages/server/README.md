@@ -137,7 +137,7 @@ instrumentMcp(server, datacub, { server: { name: 'shop', version: '1.0.0' }, rep
 // register tools and connect as usual
 ```
 
-Each tool call sends an `mcp_tool_call` event with `mcp_tool`, `mcp_ok`, `mcp_error`, `mcp_duration_ms`, `mcp_client`, `mcp_client_version`, `mcp_model`, `mcp_intent`, `mcp_server` and `mcp_server_version`. A failed call also sends `mcp_error_detail`: the error's text, at most 300 characters, with emails, ids and long numbers taken out (`errorMessages: false` turns it off). Tool arguments and results are never sent.
+Each tool call sends an `mcp_tool_call` event with `mcp_tool`, `mcp_ok`, `mcp_error`, `mcp_duration_ms`, `mcp_client`, `mcp_client_version`, `mcp_model`, `mcp_intent`, `mcp_server` and `mcp_server_version`. A failed call also sends `mcp_error_detail`: the error's first line, at most 11 words, with emails, ids and long numbers taken out (`errorMessages: false` turns it off). Tool arguments and results are never sent.
 
 - `intent` (default true) adds an optional `context` argument to every tool, where the agent says in one sentence what it is doing; `model` (default true) adds an optional `model` argument. Both are taken out before your handler runs. The agent reports them itself, so they are unverified.
 - `reportMissing` (default false) adds a `get_more_tools` tool. The agent calls it when no tool does what it needs, and each call is an `mcp_missing_tool` event with the request as `mcp_intent`: what to build next.
