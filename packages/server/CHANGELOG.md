@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/datacub/sdk/compare/server-v0.2.1...server-v0.2.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **server:** ask agents for model on every call, tell bad args apart ([f905682](https://github.com/datacub/sdk/commit/f905682c84ae3852a0bc115e6b5bf0b9a0da044c))
+
 ## [0.2.1](https://github.com/datacub/sdk/compare/server-v0.2.0...server-v0.2.1) (2026-12-28)
 
 
