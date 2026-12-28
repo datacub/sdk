@@ -77,6 +77,60 @@ test('a tool call: tool, outcome, client, intent and model; the extra arguments 
   expect(JSON.stringify(sent)).not.toContain('"table"')
 })
 
+test('stateless (a new server per request): intent, model and the client from the User-Agent', async () => {
+  const { WebStandardStreamableHTTPServerTransport } = await import(
+    '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+  )
+  const sent: Record<string, unknown>[] = []
+  const dc = new Datacub({
+    secretKey: KEY,
+    flushAt: 100,
+    fetch: async (_u, init) => {
+      sent.push(...JSON.parse(String(init.body)).events)
+      return new Response('{}', { status: 200 })
+    },
+  })
+  let seen: unknown
+  const server = new McpServer({ name: 'shop', version: '1.0.0' })
+  instrumentMcp(server, dc)
+  const register = server.registerTool.bind(server) as (...a: unknown[]) => void
+  register('book', { inputSchema: { table: z.number() } }, async (args: unknown) => {
+    seen = args
+    return { content: [{ type: 'text', text: 'booked' }] }
+  })
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    enableJsonResponse: true,
+  })
+  await server.connect(transport)
+  const res = await transport.handleRequest(
+    new Request('http://x/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2025-06-18',
+        'user-agent': 'claude-code/2.1.0 (cli)',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'book', arguments: { table: 4, context: 'book at 8pm', model: 'opus' } },
+      }),
+    }),
+  )
+  expect(res.status).toBe(200)
+  expect(seen).toEqual({ table: 4 })
+  await dc.flush()
+  expect(sent[0]?.properties).toMatchObject({
+    mcp_tool: 'book',
+    mcp_intent: 'book at 8pm',
+    mcp_model: 'opus',
+    mcp_client: 'claude-code',
+    mcp_client_version: '2.1.0',
+  })
+})
+
 test('reportMissing: get_more_tools is listed and its calls are mcp_missing_tool', async () => {
   const { dc, client, sent } = await setup({ reportMissing: true, intent: false, model: false })
   const { tools } = await client.listTools()

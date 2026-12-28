@@ -62,6 +62,12 @@ const MISSING_TOOL = {
 }
 const text = (v: unknown, max: number) =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined
+/** "claude-code/2.1.0 (...)" → the client; a browser's Mozilla/... names nothing */
+const fromAgent = (extra: McpExtra | undefined) => {
+  const h = extra?.requestInfo?.headers?.['user-agent']
+  const m = (Array.isArray(h) ? h[0] : h)?.match(/^([^\s/]+)\/(\S+)/)
+  return m && m[1] !== 'Mozilla' ? { name: m[1], version: m[2] } : undefined
+}
 
 /** Tracks tool calls on an MCP SDK server. Call it before the server accepts requests (tools
  * registered later are tracked too). Returns false, tracking nothing, when `server` is not one. */
@@ -76,6 +82,7 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
   const model = o.model !== false
   // the tools whose schema we gave each argument: only from those are the arguments taken out
   const gave = { context: new Set<string>(), model: new Set<string>() }
+  let listed = false
   // ponytail: one id per session, kept in memory and dropped past 10,000 sessions
   const fallback = crypto.randomUUID()
   const sessions = new Map<string, string>()
@@ -95,7 +102,8 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
     try {
       user = o.distinctId?.(extra)
     } catch {}
-    const client = low?.getClientVersion?.()
+    // a stateless server (one per request) never saw initialize: the User-Agent is all there is
+    const client = low?.getClientVersion?.() ?? fromAgent(extra)
     datacub.capture({
       event,
       ...(user != null && { distinctId: user }),
@@ -115,6 +123,7 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
     async (req, extra) => {
       const res = (await h(req, extra)) as { tools?: Tool[] } | undefined
       if (!Array.isArray(res?.tools)) return res
+      listed = true
       const tools = res.tools.map((t) => {
         const s = t.inputSchema
         if (s?.type !== 'object') return t
@@ -150,6 +159,11 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
           ],
         }
       }
+      // stateless servers: this instance never answered tools/list, so learn which arguments we added
+      if (!listed)
+        try {
+          await handlers.get('tools/list')?.({ method: 'tools/list', params: {} }, extra)
+        } catch {}
       const props: Record<string, unknown> = { mcp_tool: name.slice(0, 200) }
       if (a && gave.context.has(name)) {
         props.mcp_intent = text(a.context, 500)
