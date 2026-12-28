@@ -12,7 +12,7 @@ import {
   type Props,
 } from './bucket.ts'
 
-export const VERSION = '0.2.2' // x-release-please-version
+export const VERSION = '0.3.0' // x-release-please-version
 
 export type ConsentBasis = 'consent' | 'consent_elsewhere' | 'contract' | 'legitimate_interest'
 export type FlagValue = boolean | string
