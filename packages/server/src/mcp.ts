@@ -35,7 +35,7 @@ export interface McpOptions {
   reportMissing?: boolean
   /** this server's name and version, on every event */
   server?: { name: string; version?: string }
-  /** on a failed call, the error's text as mcp_error_message (at most 300 characters, emails,
+  /** on a failed call, the error's text as mcp_error_detail (at most 300 characters, emails,
    * ids and long numbers taken out). Default true */
   errorMessages?: boolean
 }
@@ -209,7 +209,7 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
           mcp_error: error,
           ...(error &&
             message &&
-            o.errorMessages !== false && { mcp_error_message: scrub(message) || undefined }),
+            o.errorMessages !== false && { mcp_error_detail: scrub(message) || undefined }),
           mcp_duration_ms: Date.now() - at,
         })
       try {

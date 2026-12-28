@@ -75,13 +75,13 @@ test('a tool call: tool, outcome, client, intent and model; the extra arguments 
     mcp_ok: false,
     mcp_error: 'tool_error',
   })
-  expect(typeof (bad?.properties as Record<string, unknown> | undefined)?.mcp_error_message).toBe(
+  expect(typeof (bad?.properties as Record<string, unknown> | undefined)?.mcp_error_detail).toBe(
     'string',
   )
   // arguments that fail the tool's schema never reach it
   expect(wrong?.properties).toMatchObject({ mcp_tool: 'book', mcp_error: 'invalid_arguments' })
   expect(
-    String((wrong?.properties as Record<string, unknown> | undefined)?.mcp_error_message),
+    String((wrong?.properties as Record<string, unknown> | undefined)?.mcp_error_detail),
   ).toContain('table')
   expect(JSON.stringify(sent)).not.toContain('"table"')
 })
