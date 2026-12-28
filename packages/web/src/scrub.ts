@@ -130,8 +130,9 @@ export function clean(v: unknown, depth = 0): unknown {
   return out
 }
 
-// Path segment templates, checked in this order.
-export function segment(seg: string): string {
+// Path segment templates, checked in this order. keep: plain ids (an article or order number, a
+// UUID) stay, for the page's full path; personal data, hashes and tokens never do.
+export function segment(seg: string, keep?: boolean): string {
   let d = seg
   try {
     d = decodeURIComponent(seg)
@@ -142,16 +143,20 @@ export function segment(seg: string): string {
     tally.n = n + 1
     return ':redacted'
   }
-  if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d)) return ':uuid'
-  if (/^[0-9a-f]{16,}$/i.test(d)) return d.length === 24 ? ':id' : ':hash'
+  if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(d)) return keep ? seg : ':uuid'
+  if (/^[0-9a-f]{16,}$/i.test(d)) return d.length === 24 ? (keep ? seg : ':id') : ':hash'
   if (/^[\w-]{20,}$/.test(d) && /\d/.test(d) && /[a-z]/.test(d) && /[A-Z]/.test(d)) return ':token'
   const digits = d.replace(/\D/g, '').length
-  return digits && (digits === d.length || (digits > 3 && digits * 2 >= d.length)) ? ':id' : seg
+  return !keep && digits && (digits === d.length || (digits > 3 && digits * 2 >= d.length))
+    ? ':id'
+    : seg
 }
 
 export interface Url {
   url: string
   path: string
+  /** the path with plain ids kept, when it differs from path */
+  full?: string
   utm?: Record<string, string>
   click_id_type?: string
   q?: Record<string, string>
@@ -172,10 +177,10 @@ export const code = (v: string) =>
 
 export const label = (v: string, max: number) => scrub(v.normalize('NFC')).slice(0, max)
 
-const path = (p: string) =>
+const path = (p: string, keep?: boolean) =>
   p
     .split('/')
-    .map((s) => s && segment(s))
+    .map((s) => s && segment(s, keep))
     .join('/')
 
 // URL sanitiser: userinfo, query (except UTM, moved to utm) and fragments are
@@ -191,10 +196,17 @@ export function cleanUrl(href: string, hashRouting?: boolean, query?: boolean): 
   const proto = u.protocol
   if (/^(?:mailto|tel|sms|whatsapp):$/.test(proto)) return { url: proto, path: proto }
   if (!/^https?:$/.test(proto)) return null
-  let p = path(u.pathname)
-  if (hashRouting && /^#!?\//.test(u.hash)) p += `#${path(u.hash.slice(1).split('?')[0] as string)}`
-  p = p.slice(0, 1024)
+  const route =
+    hashRouting && /^#!?\//.test(u.hash) ? (u.hash.slice(1).split('?')[0] as string) : ''
+  const at = (keep?: boolean) =>
+    (path(u.pathname, keep) + (route ? `#${path(route, keep)}` : '')).slice(0, 1024)
+  const p = at()
   const r: Url = { url: (u.origin + p).slice(0, 2048), path: p }
+  // the same segments again: a redaction is counted once
+  const n = tally.n
+  const full = at(true)
+  tally.n = n
+  if (full !== p) r.full = full
   for (const [k, v] of u.searchParams) {
     const key = k.toLowerCase()
     if (/^utm_(?:source|medium|campaign|term|content)$/.test(key) && v)

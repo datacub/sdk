@@ -814,7 +814,10 @@ export function start(datacub: Client) {
           choice,
           text,
           // the same cleaning as page views: ids become :id, tokens never leave the page
-          path: location.pathname.split('/').map(segment).join('/'),
+          path: location.pathname
+            .split('/')
+            .map((s) => segment(s))
+            .join('/'),
         }
         // the same id on every try: the server stores one answer
         for (let i = 0; ; i++) {

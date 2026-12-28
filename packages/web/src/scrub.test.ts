@@ -701,6 +701,18 @@ describe('cleanUrl', () => {
     expect(r?.url.length).toBeLessThanOrEqual(2048)
   })
 
+  test('the full path keeps plain ids, never personal data or tokens', () => {
+    expect(cleanUrl('https://ajel.sa/local/2178542?x=1')).toEqual({
+      url: 'https://ajel.sa/local/:id',
+      path: '/local/:id',
+      full: '/local/2178542',
+    })
+    const r = cleanUrl('https://a.example/u/1012345678/r/Ab3dEf6hIj9kLm2nOp5qR/o/42')
+    expect(r?.path).toBe('/u/:redacted/r/:token/o/:id')
+    expect(r?.full).toBe('/u/:redacted/r/:token/o/42')
+    expect(cleanUrl('https://a.example/pricing')?.full).toBeUndefined()
+  })
+
   test('userinfo, query and fragment are dropped', () => {
     expect(
       cleanUrl('https://user:pass@shop.example/a/b?email=a%40b.co&q=x#access_token=abc'),

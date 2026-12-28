@@ -617,6 +617,7 @@ function pageview(restored?: boolean, initial?: boolean) {
       : navK
   if (next.q) props.$q = next.q
   if (opt.title !== false && d.title) props.$T = label(d.title, 200)
+  if (next.full) props.$F = next.full
   page = next
   pageId = uuid(now())
   left = false

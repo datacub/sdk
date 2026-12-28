@@ -9,10 +9,12 @@ export declare function text(v: string, max?: number): string;
 export declare const badText: (s: string) => boolean;
 export declare function badKey(k: string, top: boolean): boolean;
 export declare function clean(v: unknown, depth?: number): unknown;
-export declare function segment(seg: string): string;
+export declare function segment(seg: string, keep?: boolean): string;
 export interface Url {
     url: string;
     path: string;
+    /** the path with plain ids kept, when it differs from path */
+    full?: string;
     utm?: Record<string, string>;
     click_id_type?: string;
     q?: Record<string, string>;
