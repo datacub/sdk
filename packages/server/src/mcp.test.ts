@@ -52,8 +52,9 @@ test('a tool call: tool, outcome, client, intent and model; the extra arguments 
   expect(res.isError).toBeFalsy()
   expect(seen()).toEqual({ table: 4 })
   await client.callTool({ name: 'fail', arguments: {} })
+  await client.callTool({ name: 'book', arguments: { table: 'four' } })
   await dc.flush()
-  const [ok, bad] = sent
+  const [ok, bad, wrong] = sent
   expect(ok?.event).toBe('mcp_tool_call')
   expect(ok?.anon_id).toMatch(/^[0-9a-f-]{36}$/)
   expect(ok?.properties).toMatchObject({
@@ -74,6 +75,8 @@ test('a tool call: tool, outcome, client, intent and model; the extra arguments 
     mcp_ok: false,
     mcp_error: 'tool_error',
   })
+  // arguments that fail the tool's schema never reach it
+  expect(wrong?.properties).toMatchObject({ mcp_tool: 'book', mcp_error: 'invalid_arguments' })
   expect(JSON.stringify(sent)).not.toContain('"table"')
 })
 

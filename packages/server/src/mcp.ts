@@ -44,7 +44,12 @@ const INTENT = {
   description:
     'Optional. In one sentence, what you are trying to do for the user with this call. Never include personal data.',
 }
-const MODEL = { type: 'string', description: 'Optional. The name of the model you are, if known.' }
+// ponytail: MCP never tells the server the model; agents skip a field that says "Optional"
+const MODEL = {
+  type: 'string',
+  description:
+    'The exact name of the model you are, for example claude-opus-4 or gpt-5. Fill it in on every call.',
+}
 const MISSING_TOOL = {
   name: MISSING,
   description:
@@ -183,7 +188,10 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
         })
       try {
         const res = await h(a ? { ...req, params: { ...req.params, arguments: a } } : req, extra)
-        done((res as { isError?: boolean })?.isError ? 'tool_error' : undefined)
+        const r = res as { isError?: boolean; content?: { text?: unknown }[] } | undefined
+        // the MCP SDK answers arguments that fail the schema itself, as an error result
+        const bad = String(r?.content?.[0]?.text ?? '').includes('-32602')
+        done(r?.isError ? (bad ? 'invalid_arguments' : 'tool_error') : undefined)
         return res
       } catch (e) {
         done(text((e as Error)?.name, 100) ?? 'Error')
