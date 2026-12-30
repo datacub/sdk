@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/datacub/sdk/compare/web-v1.1.0...web-v1.1.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **server:** stateless calls of one user are one session (30 min idle) ([add24e7](https://github.com/datacub/sdk/commit/add24e72ba896f42e09f9fba54c5553f251cd7dd))
+
 ## [1.1.0](https://github.com/datacub/sdk/compare/web-v1.0.0...web-v1.1.0) (2026-12-28)
 
 
