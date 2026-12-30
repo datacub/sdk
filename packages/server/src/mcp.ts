@@ -103,6 +103,23 @@ const fromAgent = (extra: McpExtra | undefined) => {
   return m && m[1] !== 'Mozilla' ? { name: m[1], version: m[2] } : undefined
 }
 
+// A stateless server (a new server per request) has no session id: one caller's calls (its
+// distinctId) less than 30 minutes apart are one session, as a web visit. Shared by every server
+// in the process. ponytail: in memory, cleared past 10,000 callers
+const IDLE = 30 * 60_000
+const quiet = new Map<string, { id: string; at: number }>()
+export const sessionOf = (caller: string, now = Date.now()) => {
+  const x = quiet.get(caller)
+  if (x && now - x.at < IDLE) {
+    x.at = now
+    return x.id
+  }
+  if (quiet.size >= 10_000) quiet.clear()
+  const id = crypto.randomUUID()
+  quiet.set(caller, { id, at: now })
+  return id
+}
+
 /** Tracks tool calls on an MCP SDK server. Call it before the server accepts requests (tools
  * registered later are tracked too). Returns false, tracking nothing, when `server` is not one. */
 export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions = {}): boolean {
@@ -141,7 +158,7 @@ export function instrumentMcp(server: unknown, datacub: Datacub, o: McpOptions =
     datacub.capture({
       event,
       ...(user != null && { distinctId: user }),
-      anonId: anon(extra?.sessionId),
+      anonId: extra?.sessionId || user == null ? anon(extra?.sessionId) : sessionOf(String(user)),
       properties: {
         ...props,
         mcp_client: text(client?.name, 100),

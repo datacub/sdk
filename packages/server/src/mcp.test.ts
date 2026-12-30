@@ -179,3 +179,13 @@ test('error text loses emails, ids and long numbers', async () => {
     scrub('one two three four five six seven eight nine ten eleven twelve').split(' '),
   ).toHaveLength(11)
 })
+
+test('stateless calls of one caller within 30 minutes are one session', async () => {
+  const { sessionOf } = await import('./mcp.ts')
+  const t = 1_000_000
+  const a = sessionOf('u-1', t)
+  expect(sessionOf('u-1', t + 29 * 60_000)).toBe(a)
+  expect(sessionOf('u-2', t)).not.toBe(a)
+  // 30 minutes quiet after the last call: a new session
+  expect(sessionOf('u-1', t + 59 * 60_000 + 1)).not.toBe(a)
+})

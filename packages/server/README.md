@@ -141,7 +141,7 @@ Each tool call sends an `mcp_tool_call` event with `mcp_tool`, `mcp_ok`, `mcp_er
 
 - `intent` (default true) adds an optional `context` argument to every tool, where the agent says in one sentence what it is doing; `model` (default true) adds an optional `model` argument. Both are taken out before your handler runs. The agent reports them itself, so they are unverified.
 - `reportMissing` (default false) adds a `get_more_tools` tool. The agent calls it when no tool does what it needs, and each call is an `mcp_missing_tool` event with the request as `mcp_intent`: what to build next.
-- `distinctId: (extra) => extra.authInfo?.clientId` joins calls to your user. By default each MCP session is one pseudonymous visitor.
+- `distinctId: (extra) => extra.authInfo?.clientId` joins calls to your user. By default each MCP session is one pseudonymous visitor. On a stateless server (a new server per request, no session id) one user's calls less than 30 minutes apart count as one session.
 
 `instrumentMcp` returns false, tracking nothing, when `server` is not an MCP SDK server.
 

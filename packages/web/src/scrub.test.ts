@@ -669,6 +669,8 @@ describe('segment', () => {
     ['%D9%A1%D9%A0%D9%A1%D9%A2%D9%A3%D9%A4%D9%A5%D9%A6%D9%A7%D9%A8', ':redacted'],
     ['SA0380000000608010167519', ':redacted'],
     ['product-123456789-red', ':redacted'],
+    ['p1843264123', ':id'],
+    ['p0551234567', ':redacted'],
     ['3f2b9c4e-8a1d-4e5f-b6c7-d8e9fa0b1c2d', ':uuid'],
     ['507f1f77bcf86cdabcdefabc', ':id'],
     ['deadbeefdeadbeefcafe', ':hash'],
