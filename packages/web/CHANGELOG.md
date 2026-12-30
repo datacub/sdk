@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/datacub/sdk/compare/web-v1.1.1...web-v1.1.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **web:** product ids glued to a letter (salla p1843264123) stay :id, not :redacted ([57ccb28](https://github.com/datacub/sdk/commit/57ccb285942a03c9eaede52f6fc078e7ef67156a))
+
 ## [1.1.1](https://github.com/datacub/sdk/compare/web-v1.1.0...web-v1.1.1) (2026-12-30)
 
 
