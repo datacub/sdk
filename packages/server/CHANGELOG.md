@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/datacub/sdk/compare/server-v0.3.2...server-v0.3.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **server:** stateless calls of one user are one session (30 min idle) ([add24e7](https://github.com/datacub/sdk/commit/add24e72ba896f42e09f9fba54c5553f251cd7dd))
+
 ## [0.3.2](https://github.com/datacub/sdk/compare/server-v0.3.1...server-v0.3.2) (2026-12-28)
 
 
