@@ -140,9 +140,8 @@ export function segment(seg: string, keep?: boolean): string {
   d = toAscii(d)
   const n = tally.n
   // a number glued to a short prefix (p1843264123, Salla's product links) names a product or an
-  // order, not a person: only a mobile number in it is still redacted; the server checks the rest
-  const glued = /^[a-z]{1,3}\d{6,12}$/i.test(d)
-  if (glued ? /(?:966|0)5\d{8}$/.test(d) : scrub(d) !== d) {
+  // order, not a person; the server still redacts a phone or card number glued that way
+  if (!/^[a-z]{1,3}\d{6,12}$/i.test(d) && scrub(d) !== d) {
     tally.n = n + 1
     return ':redacted'
   }

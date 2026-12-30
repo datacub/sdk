@@ -12,7 +12,8 @@ import { writeTypes } from './types.ts'
 // 0.8.0: 9728 to 10048 for datacub.feedback.shown, send and dismissed (a site's own feedback UI)
 // 0.9.0: 10048 to 10496 for the heatmap view (#datacub-heatmap= loads the layer, tracks nothing),
 // the click spot ($ex, $ey), the page height ($ph) and loading the heat module
-const BUDGET = 10496
+// 1.1.1: 10496 to 10560 for product ids glued to a letter (p1843264123) kept as :id, not :redacted
+const BUDGET = 10560
 // 0.7.0: 8192 to 9728 for the card's full look (colours per part, dark mode colours, border, shadow,
 // width, spacing, title type, icon sets, score colours, entrance, offsets, layer). Every value is
 // checked in the widget, so the checks ship with it; sites without a live question never load it.
