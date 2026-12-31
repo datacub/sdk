@@ -13,7 +13,8 @@ import { writeTypes } from './types.ts'
 // 0.9.0: 10048 to 10496 for the heatmap view (#datacub-heatmap= loads the layer, tracks nothing),
 // the click spot ($ex, $ey), the page height ($ph) and loading the heat module
 // 1.1.1: 10496 to 10560 for product ids glued to a letter (p1843264123) kept as :id, not :redacted
-// 1.2.0: 10560 to 10624 for the delivery tail on every batch (tries, last failure, path)
+// 1.2.0: 10560 to 10624 for the delivery tail on every batch (tries, last failure, path) and the
+// exit keepalive retrying a 429 or 5xx
 const BUDGET = 10624
 // 0.7.0: 8192 to 9728 for the card's full look (colours per part, dark mode colours, border, shadow,
 // width, spacing, title type, icon sets, score colours, entrance, offsets, layer). Every value is

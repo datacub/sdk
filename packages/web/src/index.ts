@@ -1102,9 +1102,10 @@ function exit() {
       const b = body(batch, dropped, 1)
       room -= b.length
       lost = 0
-      // refused (quota full) or failed: back in the queue with its drop count; the server
-      // deduplicates a repeat
+      // refused (quota full), failed, or answered 429 or 5xx (not stored): back in the queue with
+      // its drop count, never after a revoke; the server deduplicates a repeat
       const back = (f?: number) => {
+        if (!anon) return
         requeue(batch, f)
         lost += dropped
         later(1000)
@@ -1116,7 +1117,10 @@ function exit() {
           keepalive: true,
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
-        }).catch(() => back(0))
+        }).then(
+          (r) => (r.status === 429 || r.status > 499) && back(r.status),
+          () => back(0),
+        )
       } catch {
         back()
         break

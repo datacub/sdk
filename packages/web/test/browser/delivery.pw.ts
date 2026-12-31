@@ -114,6 +114,20 @@ test('a 400 drops only that batch; later events still go out', async ({ page }) 
   expect(tail((await log(page, run)).batches[0]?.body as string)).toEqual([0, null, 1])
 })
 
+test('a 503 on the exit keepalive goes back to the queue and is sent again', async ({ page }) => {
+  const run = newRun()
+  await start(page, run)
+  await waitFor(page, run, 2)
+  await plan(page, run, [{ status: 503 }])
+  await track(page, 3)
+  await hide(page)
+  expect(tracks(await waitFor(page, run, 3, 'evt'))).toHaveLength(3)
+  const l = await log(page, run)
+  expect(l.requests).toBe(3)
+  // one failed try, a 503, sent again by send()
+  expect(tail(l.batches[1]?.body as string)).toEqual([1, 503, 0])
+})
+
 test('network failure is retried', async ({ page }) => {
   const run = newRun()
   await page.clock.install()
