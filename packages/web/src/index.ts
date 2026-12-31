@@ -360,7 +360,7 @@ let left = true
 let routeTimer: ReturnType<typeof setTimeout> | undefined
 let lastActivity = 0
 // Serialised once at emit, with its UTF-8 byte count: batching never stringifies an event again.
-// [json, bytes, tries]: tries is how many earlier sends of this event failed or were refused
+// [json, bytes, tries]: tries is how many earlier sends of this event failed (never a local refusal)
 type Q = [string, number, number?]
 let queue: Q[] = []
 let sendTimer: ReturnType<typeof setTimeout> | undefined
@@ -967,8 +967,9 @@ function env(events: Q[], path: number) {
     }
   const c = (navigator as { connection?: Record<string, never> }).connection || {}
   const h = hook.h || []
-  // ponytail: the first event has the most tries: requeue puts an older prefix back at the front
-  const t = (events[0] as Q)[2] || 0
+  // the most tries in the batch: two batches failing out of order can put a newer one in front
+  let t = 0
+  for (const q of events) t = Math.max(t, q[2] || 0)
   const e = [
     ...envS,
     c.effectiveType,
@@ -992,10 +993,13 @@ let fail: number | undefined
 const body = (events: Q[], dropped: number, path = 0) =>
   `${JSON.stringify([3, key, now(), VERSION, dropped, release, navigator.language, !!navigator.webdriver, env(events, path)]).slice(0, -1)},${events.map((e) => e[0])}]`
 
-// A batch back at the front of the queue, each event one attempt older; f is why it failed.
-function requeue(batch: Q[], f = fail) {
-  fail = f
-  for (const e of batch) e[2] = (e[2] || 0) + 1
+// A batch back at the front of the queue. f is why its request failed, and each event is one
+// attempt older; without f the browser refused it locally (no request went out), so neither moves.
+function requeue(batch: Q[], f?: number) {
+  if (f !== undefined) {
+    fail = f
+    for (const e of batch) e[2] = (e[2] || 0) + 1
+  }
   queue = batch.concat(queue)
 }
 
