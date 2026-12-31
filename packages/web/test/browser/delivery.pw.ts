@@ -6,6 +6,9 @@ import { events, hide, log, newRun, plan, show, start, waitFor } from './helpers
 const tracks = <E extends { event: string }>(all: E[], name = 'evt') =>
   all.filter((e) => e.event === name)
 
+// the delivery tail after the 17 env positions: [tries, fail, path]
+const tail = (body: string) => (JSON.parse(body)[8] as unknown[]).slice(17)
+
 async function track(page: Page, n: number, name = 'evt') {
   await page.evaluate(
     ([n, name]) => {
@@ -68,6 +71,8 @@ test('retries keep the same event uuids, and the server receives each event once
   const all = await events(page, run)
   expect(all.map((e) => e.event)).toEqual(['$consent', '$pageview'])
   expect(new Set(all.map((e) => e.uuid)).size).toBe(2)
+  // two failed sends before this one, the last a 500, sent by send()
+  expect(tail((await log(page, run)).batches[0]?.body as string)).toEqual([2, 500, 0])
 })
 
 test('Retry-After is honoured', async ({ page }) => {
@@ -105,6 +110,8 @@ test('a 400 drops only that batch; later events still go out', async ({ page }) 
   await hide(page)
   expect(tracks(await waitFor(page, run, 3, 'evt'))).toHaveLength(3)
   expect((await events(page, run)).some((e) => e.event === '$pageview')).toBe(false)
+  // a first try, sent by the exit keepalive
+  expect(tail((await log(page, run)).batches[0]?.body as string)).toEqual([0, null, 1])
 })
 
 test('network failure is retried', async ({ page }) => {
@@ -118,6 +125,7 @@ test('network failure is retried', async ({ page }) => {
   await expect.poll(() => failed, { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
   await page.clock.runFor(300_000)
   await expect.poll(async () => (await events(page, run)).length).toBe(2)
+  expect(tail((await log(page, run)).batches[0]?.body as string)).toEqual([1, 0, 0])
 })
 
 test('an event queued while a failing send is in flight does not cut the backoff short', async ({

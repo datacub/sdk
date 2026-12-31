@@ -360,7 +360,9 @@ let left = true
 let routeTimer: ReturnType<typeof setTimeout> | undefined
 let lastActivity = 0
 // Serialised once at emit, with its UTF-8 byte count: batching never stringifies an event again.
-let queue: [string, number][] = []
+// [json, bytes, tries]: tries is how many earlier sends of this event failed or were refused
+type Q = [string, number, number?]
+let queue: Q[] = []
 let sendTimer: ReturnType<typeof setTimeout> | undefined
 let soon = false
 let raw = ''
@@ -942,7 +944,7 @@ function cap() {
 // never during init. The IANA zone is left to the server (from the IP's location): reading it here
 // costs about 50 ms of Intl on a slow phone, a long task on every page load.
 // undefined and NaN are sent as null: the browser does not say.
-function env() {
+function env(events: Q[], path: number) {
   if (!envS)
     try {
       const mm = (q: string) => +matchMedia(`(${q})`).matches
@@ -965,6 +967,8 @@ function env() {
     }
   const c = (navigator as { connection?: Record<string, never> }).connection || {}
   const h = hook.h || []
+  // ponytail: the first event has the most tries: requeue puts an older prefix back at the front
+  const t = (events[0] as Q)[2] || 0
   const e = [
     ...envS,
     c.effectiveType,
@@ -974,19 +978,33 @@ function env() {
     h[0],
     h[1],
     -new Date().getTimezoneOffset(),
+    t,
+    t ? fail : null,
+    path,
   ]
   return e
 }
 
-const body = (events: [string, number][], dropped: number) =>
-  `${JSON.stringify([3, key, now(), VERSION, dropped, release, navigator.language, !!navigator.webdriver, env()]).slice(0, -1)},${events.map((e) => e[0])}]`
+// Delivery tail after env: [tries, fail, path]. tries: the most earlier attempts of any event in the
+// batch (0 first send); fail: the last failed attempt's HTTP status, 0 a network failure, null on a
+// first send; path: 0 send, 1 exit keepalive, 2 beacon. Counters about this request only, never an id.
+let fail: number | undefined
+const body = (events: Q[], dropped: number, path = 0) =>
+  `${JSON.stringify([3, key, now(), VERSION, dropped, release, navigator.language, !!navigator.webdriver, env(events, path)]).slice(0, -1)},${events.map((e) => e[0])}]`
+
+// A batch back at the front of the queue, each event one attempt older; f is why it failed.
+function requeue(batch: Q[], f = fail) {
+  fail = f
+  for (const e of batch) e[2] = (e[2] || 0) + 1
+  queue = batch.concat(queue)
+}
 
 // Takes events from the front of the queue while the body stays under max bytes (at least one).
 function take(max: number) {
   let n = 0
   let bytes = 200
   while (n < queue.length && n < 100) {
-    bytes += (queue[n] as [string, number])[1] + 1
+    bytes += (queue[n] as Q)[1] + 1
     if (bytes > max) break
     n++
   }
@@ -1007,6 +1025,8 @@ async function send() {
   const dropped = lost
   lost = 0
   let wait = 0
+  // the answer's status; 0 when the request failed (network)
+  let s = 0
   try {
     const res = await F(endpoint, {
       method: 'POST',
@@ -1015,7 +1035,7 @@ async function send() {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
     })
-    const s = res.status
+    s = res.status
     // Bad key, origin not allowed, project suspended or in review: stop for this page, keep nothing.
     if (s === 401 || s === 403) {
       stopped = true
@@ -1053,7 +1073,7 @@ async function send() {
     if (wait && anon) {
       // Same events, same uuids: the server deduplicates. Full-jitter backoff from 1 s to 5 minutes;
       // after 10 failures in a row, retry only when new events arrive.
-      queue = batch.concat(queue)
+      requeue(batch, s)
       lost += dropped
       cap()
       if (++attempts < 11)
@@ -1079,13 +1099,13 @@ function exit() {
     while (queue.length && !stopped && room > 2048) {
       const batch = take(room)
       const dropped = lost
-      const b = body(batch, dropped)
+      const b = body(batch, dropped, 1)
       room -= b.length
       lost = 0
       // refused (quota full) or failed: back in the queue with its drop count; the server
       // deduplicates a repeat
-      const back = () => {
-        queue = batch.concat(queue)
+      const back = (f?: number) => {
+        requeue(batch, f)
         lost += dropped
         later(1000)
       }
@@ -1096,7 +1116,7 @@ function exit() {
           keepalive: true,
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
-        }).catch(back)
+        }).catch(() => back(0))
       } catch {
         back()
         break
@@ -1106,10 +1126,10 @@ function exit() {
     let max = 61440
     while (queue.length && !stopped && navigator.sendBeacon) {
       const batch = take(max)
-      if (navigator.sendBeacon(endpoint, body(batch, lost))) lost = 0
+      if (navigator.sendBeacon(endpoint, body(batch, lost, 2))) lost = 0
       else {
         // Refused: the quota left after an in-flight send is smaller. Halve until one event is refused.
-        queue = batch.concat(queue)
+        requeue(batch)
         if (batch.length < 2) break
         max /= 2
       }
